@@ -1,4 +1,4 @@
-// Magic Carpet Ride - Izmir WebAR Uygulama (p5.js) - Izmir Metro Edition
+// Magic Carpet Ride - İzmir WebAR Uygulama (p5.js) - İzmir Metro Edition
 
 const FIREBASE_CONFIG = {
   databaseURL: ""
@@ -51,96 +51,98 @@ let hiddenDomInput;
 let locationStatus = "KONUM ARANIYOR...";
 let locationPermissionDenied = false;
 
-const STORAGE_KEY = "magic_carpet_ride_izmir_v1";
+const STORAGE_KEY = "magic_carpet_ride_izmir_v2";
 
+// Soldan sağa sıralama: 0: Vera, 1: Halid, 2: Kerem, 3: Osman, 4: Zıpır, 5: Canberk
 const CHAR_SLUG_MAP = {
-  kerem: 0,
-  vera: 1,
-  zipir: 2,
-  halid: 3,
-  osman: 4,
+  vera: 0,
+  halid: 1,
+  kerem: 2,
+  osman: 3,
+  zipir: 4,
+  "zıpır": 4,
   canberk: 5
 };
 
-// Izmir Metro (M1, M2) ve Izmir Tramvay (T1, T2, T3) Duraklari
+// İzmir Metro (M1, M2) ve İzmir Tramvay (T1, T2, T3) Durakları
 const IZMIR_STATIONS = [
-  // M1 Metro Hatti (Fahrettin Altay - Evka 3 / Bornova)
-  { name: "FAHRETTIN ALTAY - M1", lat: 38.3935, lon: 27.0656 },
-  { name: "POLIGON - M1", lat: 38.3962, lon: 27.0789 },
-  { name: "GOZTEPE - M1", lat: 38.3988, lon: 27.0928 },
+  // M1 Metro Hattı
+  { name: "FAHRETTİN ALTAY - M1", lat: 38.3935, lon: 27.0656 },
+  { name: "POLİGON - M1", lat: 38.3962, lon: 27.0789 },
+  { name: "GÖZTEPE - M1", lat: 38.3988, lon: 27.0928 },
   { name: "HATAY - M1", lat: 38.4015, lon: 27.1052 },
-  { name: "IZMIRSPOR - M1", lat: 38.4042, lon: 27.1165 },
-  { name: "UCYOL - M1", lat: 38.4068, lon: 27.1252 },
+  { name: "İZMİRSPOR - M1", lat: 38.4042, lon: 27.1165 },
+  { name: "ÜÇYOL - M1", lat: 38.4068, lon: 27.1252 },
   { name: "KONAK - M1", lat: 38.4189, lon: 27.1287 },
-  { name: "CANKAYA - M1", lat: 38.4242, lon: 27.1368 },
+  { name: "ÇANKAYA - M1", lat: 38.4242, lon: 27.1368 },
   { name: "BASMANE - M1", lat: 38.4225, lon: 27.1458 },
-  { name: "HILAL - M1", lat: 38.4278, lon: 27.1545 },
+  { name: "HİLAL - M1", lat: 38.4278, lon: 27.1545 },
   { name: "HALKAPINAR - M1", lat: 38.4368, lon: 27.1638 },
-  { name: "SANAYI - M1", lat: 38.4455, lon: 27.1765 },
-  { name: "BOLGE - M1", lat: 38.4522, lon: 27.1885 },
+  { name: "SANAYİ - M1", lat: 38.4455, lon: 27.1765 },
+  { name: "BÖLGE - M1", lat: 38.4522, lon: 27.1885 },
   { name: "BORNOVA - M1", lat: 38.4602, lon: 27.2045 },
-  { name: "EGE UNIVERSITESI - M1", lat: 38.4578, lon: 27.2188 },
+  { name: "EGE ÜNİVERSİTESİ - M1", lat: 38.4578, lon: 27.2188 },
   { name: "EVKA 3 - M1", lat: 38.4545, lon: 27.2315 },
   { name: "STADYUM - M1", lat: 38.4518, lon: 27.1752 },
 
-  // M2 Metro Hatti (Ucuyol - Camlikule / Buca aksina dogru genisleyen duraklar)
-  { name: "DEVRIM 75. YIL - M2", lat: 38.4021, lon: 27.1312 },
-  { name: "GENERAL ASIM GUNDUZ - M2", lat: 38.3968, lon: 27.1384 },
-  { name: "SIRINYER - M2", lat: 38.3915, lon: 27.1476 },
+  // M2 Metro Hattı
+  { name: "DEVRİM 75. YIL - M2", lat: 38.4021, lon: 27.1312 },
+  { name: "GENERAL ASIM GÜNDÜZ - M2", lat: 38.3968, lon: 27.1384 },
+  { name: "ŞİRİNYER - M2", lat: 38.3915, lon: 27.1476 },
   { name: "BUCA KOOP - M2", lat: 38.3854, lon: 27.1562 },
-  { name: "DOKUZ EYLUL TINAZTEPE - M2", lat: 38.3782, lon: 27.1678 },
-  { name: "BUCA BELEDIYESI - M2", lat: 38.3818, lon: 27.1764 },
-  { name: "HASANAGA BAHCESI - M2", lat: 38.3765, lon: 27.1845 },
-  { name: "KOOP / CAMLIKE - M2", lat: 38.3712, lon: 27.1932 },
+  { name: "DOKUZ EYLÜL TINAZTEPE - M2", lat: 38.3782, lon: 27.1678 },
+  { name: "BUCA BELEDİYESİ - M2", lat: 38.3818, lon: 27.1764 },
+  { name: "HASANAĞA BAHÇESİ - M2", lat: 38.3765, lon: 27.1845 },
+  { name: "KOOP / ÇAMLIKULE - M2", lat: 38.3712, lon: 27.1932 },
 
-  // T1 Karsiyaka Tramvay Hatti (Atasehir - Alaybey)
+  // T1 Karşıyaka Tramvay Hattı
   { name: "ATAKENT - T1", lat: 38.4638, lon: 27.0935 },
-  { name: "MEDIL - T1", lat: 38.4622, lon: 27.1018 },
-  { name: "MAVI SEHIR - T1", lat: 38.4605, lon: 27.1088 },
-  { name: "CEVRE YOLU - T1", lat: 38.4588, lon: 27.1152 },
-  { name: "BOSTANLI ISKELE - T1", lat: 38.4572, lon: 27.1065 },
+  { name: "MEDİL - T1", lat: 38.4622, lon: 27.1018 },
+  { name: "MAVİ ŞEHİR - T1", lat: 38.4605, lon: 27.1088 },
+  { name: "ÇEVRE YOLU - T1", lat: 38.4588, lon: 27.1152 },
+  { name: "BOSTANLI İSKELE - T1", lat: 38.4572, lon: 27.1065 },
   { name: "BOSTANLI - T1", lat: 38.4568, lon: 27.1105 },
-  { name: "KARSIYAKA ISKELE - T1", lat: 38.4556, lon: 27.1168 },
+  { name: "KARŞIYAKA İSKELE - T1", lat: 38.4556, lon: 27.1168 },
   { name: "YALI - T1", lat: 38.4564, lon: 27.1128 },
   { name: "TUNA - T1", lat: 38.4561, lon: 27.1145 },
   { name: "YUNUSLAR - T1", lat: 38.4552, lon: 27.1205 },
   { name: "ALAYBEY - T1", lat: 38.4548, lon: 27.1268 },
   { name: "ATAKENT 2 - T1", lat: 38.4648, lon: 27.0862 },
-  { name: "SELCOK YASAR - T1", lat: 38.4654, lon: 27.0794 },
-  { name: "ATASEHIR - T1", lat: 38.4662, lon: 27.0728 },
+  { name: "SELÇUK YAŞAR - T1", lat: 38.4654, lon: 27.0794 },
+  { name: "ATAŞEHİR - T1", lat: 38.4662, lon: 27.0728 },
 
-  // T2 Konak Tramvay Hatti (Fahrettin Altay - Halkapinar)
-  { name: "FAHRETTIN ALTAY - T2", lat: 38.3938, lon: 27.0652 },
+  // T2 Konak Tramvay Hattı
+  { name: "FAHRETTİN ALTAY - T2", lat: 38.3938, lon: 27.0652 },
   { name: "UZUN YALI - T2", lat: 38.3958, lon: 27.0748 },
-  { name: "CAGTAS - T2", lat: 38.3982, lon: 27.0842 },
-  { name: "GUZELYALI - T2", lat: 38.4005, lon: 27.0935 },
-  { name: "GOZTEPE - T2", lat: 38.4028, lon: 27.1024 },
-  { name: "KOPRU - T2", lat: 38.4055, lon: 27.1112 },
+  { name: "ÇAĞDAŞ - T2", lat: 38.3982, lon: 27.0842 },
+  { name: "GÜZELYALI - T2", lat: 38.4005, lon: 27.0935 },
+  { name: "GÖZTEPE - T2", lat: 38.4028, lon: 27.1024 },
+  { name: "KÖPRÜ - T2", lat: 38.4055, lon: 27.1112 },
   { name: "SADIK BEY - T2", lat: 38.4088, lon: 27.1195 },
-  { name: "KARANTINA - T2", lat: 38.4125, lon: 27.1232 },
-  { name: "KONAK ISKELE - T2", lat: 38.4182, lon: 27.1275 },
-  { name: "KONAK BELEDIYESI - T2", lat: 38.4215, lon: 27.1318 },
+  { name: "KARANTİNA - T2", lat: 38.4125, lon: 27.1232 },
+  { name: "KONAK İSKELE - T2", lat: 38.4182, lon: 27.1275 },
+  { name: "KONAK BELEDİYESİ - T2", lat: 38.4215, lon: 27.1318 },
   { name: "KEMERALTI - T2", lat: 38.4248, lon: 27.1355 },
-  { name: "HALIL RIFAT PASA - T2", lat: 38.4285, lon: 27.1398 },
-  { name: "GAZI BULVARI - T2", lat: 38.4318, lon: 27.1432 },
-  { name: "KULTURPARK - T2", lat: 38.4335, lon: 27.1455 },
+  { name: "HALİL RIFAT PAŞA - T2", lat: 38.4285, lon: 27.1398 },
+  { name: "GAZİ BULVARI - T2", lat: 38.4318, lon: 27.1432 },
+  { name: "KÜLTÜRPARK - T2", lat: 38.4335, lon: 27.1455 },
   { name: "ATLIHAN - T2", lat: 38.4358, lon: 27.1478 },
   { name: "ALSANCAK GAR - T2", lat: 38.4386, lon: 27.1476 },
   { name: "ALSANCAK STADYUM - T2", lat: 38.4422, lon: 27.1525 },
-  { name: "UNIVERSITE - T2", lat: 38.4402, lon: 27.1578 },
+  { name: "ÜNİVERSİTE - T2", lat: 38.4402, lon: 27.1578 },
   { name: "HAVAGAZI - T2", lat: 38.4384, lon: 27.1612 },
   { name: "HALKAPINAR - T2", lat: 38.4368, lon: 27.1638 },
 
-  // T3 Cigili Tramvay Hatti (Atasehir - Katip Celebi Universitesi - Cigili)
+  // T3 Çiğli Tramvay Hattı
   { name: "ATAKENT - T3", lat: 38.4638, lon: 27.0935 },
   { name: "ESER KENT - T3", lat: 38.4685, lon: 27.0785 },
-  { name: "CIGLI EMLAK KONUT - T3", lat: 38.4742, lon: 27.0715 },
-  { name: "CIGLI BOLGE Egitim Hast. - T3", lat: 38.4798, lon: 27.0668 },
-  { name: "ATASEHIR - T3", lat: 38.4662, lon: 27.0728 },
-  { name: "KATIP CELEBI UNI - T3", lat: 38.4945, lon: 27.0445 },
-  { name: "ATATUREK ORGANIZE SANAYI - T3", lat: 38.4865, lon: 27.0532 },
-  { name: "CIGLI MERKEZ - T3", lat: 38.4775, lon: 27.0748 },
-  { name: "CIGLI GAR - T3", lat: 38.4812, lon: 27.0792 }
+  { name: "ÇİĞLİ EMLAK KONUT - T3", lat: 38.4742, lon: 27.0715 },
+  { name: "ÇİĞLİ BÖLGE EĞİTİM HAST. - T3", lat: 38.4798, lon: 27.0668 },
+  { name: "ATAŞEHİR - T3", lat: 38.4662, lon: 27.0728 },
+  { name: "KATİP ÇELEBİ ÜNİ. - T3", lat: 38.4945, lon: 27.0445 },
+  { name: "ATATÜRK ORGANİZE SANAYİ - T3", lat: 38.4865, lon: 27.0532 },
+  { name: "ÇİĞLİ MERKEZ - T3", lat: 38.4775, lon: 27.0748 },
+  { name: "ÇİĞLİ GAR - T3", lat: 38.4812, lon: 27.0792 }
 ];
 
 const THEME = {
@@ -167,255 +169,198 @@ const THEME = {
 };
 
 let notes = [
-  { place: "KONAK - M1", time: "18:20", text: "Konak iskelesinde gun batimina 10 dk kaldi! - Selin" },
-  { place: "UCYOL - M1", time: "17:45", text: "Zipir'in Zeki Muren sorusunu yanindakiyle cozdük :) - Mert" },
-  { place: "ALSANCAK GAR - T2", time: "16:10", text: "Vagon 2 cok sakin, kitap okumalik. - Ece" }
+  { place: "KONAK - M1", time: "18:20", text: "Konak İskelesi'nde gün batımına 10 dk kaldı! - Selin" },
+  { place: "ÜÇYOL - M1", time: "17:45", text: "Zıpır'ın Zeki Müren kartına bakıp Durak Defteri'ne not bıraktık :) - Mert" },
+  { place: "ALSANCAK GAR - T2", time: "16:10", text: "Vagon 2 çok sakin, kitap okumalık. - Ece" }
 ];
 
 const MOD_OPTIONS = [
-  { key: "kesif", icon: "🧭", label: "KESIF", count: 4 },
+  { key: "kesif", icon: "🧭", label: "KEŞİF", count: 4 },
   { key: "kahve", icon: "☕", label: "KAHVE", count: 7 },
   { key: "sohbet", icon: "💬", label: "SOHBET", count: 3 },
-  { key: "ritim", icon: "🎧", label: "RITIM", count: 5 },
+  { key: "ritim", icon: "🎧", label: "RİTİM", count: 5 },
   { key: "acele", icon: "⚡", label: "ACELE", count: 2 },
-  { key: "sakin", icon: "🌿", label: "SAKIN", count: 6 }
+  { key: "sakin", icon: "🌿", label: "SAKİN", count: 6 }
 ];
 
+// Soldan sağa sıralama: VERA, HALİD, KEREM, OSMAN, ZIPIR, CANBERK
 const CHARS = [
-  {
-    category: "BILIM",
-    name: "KEREM",
-    focus: "IMBAT & DOGA IZI",
-    img: "kerem.png",
-    silImg: "kerem_siluet.png",
-    color: "#22C55E",
-    accent: "#FFE600",
-    icon: "🔬",
-    voiceLines: [
-      "Hava akimi buradan baska aciyla giriyor; notuma 0,4 derecelik bir serh duseyim, bilimsel ciddiyet sart.",
-      "Catlak betonun arasindan cikan o minik yesil ot tamamen plan disi bir basari; saygim artti.",
-      "Imbat ruzgari saatine sadik, ben sadik degilim ama olcum defterim son derece sadik.",
-      "Korfez suyundaki en ufak ton farki bile tesaduf degil; gozumun ustunde kas var, suyun ustunde akinti.",
-      "Ben burada milimetrik hava ve doga izi suruyorum; diger bes arkadasim da hattin baska yerlerinde kendi verisini topluyor.",
-      "Su istasyon aydinlatmasinin titremesini bir tek ben mi fark ettim, yoksa gozum fazla mi keskin?",
-      "Termometrem yok ama icimdeki sensor buranin esintisini coktan etiketledi.",
-      "Gozlem dedigin aceleye gelmez; once bakarsin, sonra not alirsin, sonra da kendi kendine gulumser sin.",
-      "Disarida ruzgar yon degistiriyor olabilir, benim espri kalitemin yonu ise tamamen keyfime bagli.",
-      "Bu duraktaki izi tam kaydettim; hattin geri kalan bes meraklisi da baska noktalarda kendi hesabini tutuyor."
-    ],
-    trivia: [
-      { q: "Odemis cevresinde volkanik zeminlerde tanimlanan endemik gobek otu turunun adi nedir?", a: "Izmir gobek otu (Umbilicus choripetalus)" },
-      { q: "Adini dogrudan Izmir'den alan endemik soganli bitki turunun bilimsel adi nedir?", a: "Allium izmirense" },
-      { q: "Izmir Korfezi vapur rotalarinda ruzgar ve akintiyi okumak hangi fizik alanıyla ilgilidir?", a: "Akiskanlar mekanigi ve meteoroloji" },
-      { q: "Izmir'e ozgu olan ve sig, tuzcul/kumlu kiyi alanlarinda yetisen endemik sigirkuyrugu turunun adi nedir?", a: "Izmir sigirkuyrugu (Verbascum smyrnaeum)" },
-      { q: "Izmir Korfezi'nin yaz ogleden sonralari serinlemesini saglayan yerel deniz melteminin adi nedir?", a: "Imbat ruzgari" },
-      { q: "Camalti Tuzlasi ve Gediz Deltasi'nda suyun buharlasmasiyla kristallesen temel mineral nedir?", a: "Sodyum klorur (deniz tuzu)" },
-      { q: "Yamanlar Dagi cevresindeki volkanik kayaclarin temel jeolojik kokeni nedir?", a: "Neojen donem volkanizmasi (andezit ve dasit kayaclar)" },
-      { q: "Izmir Kus Cenneti'nde flamingolarin pembe rengini almasini saglayan besin zinciri unsuru nedir?", a: "Karotenoid zengini su kabuklulari ve algler" },
-      { q: "Balcova ve Seferihisar cevresindeki sicak su kaynaklari hangi yerbilim enerjisine ornektir?", a: "Jeotermal enerji" },
-      { q: "Tramvay ve metro hatlarinin kent ici karbon salimini dusurmesindeki temel fiziksel etken nedir?", a: "Yuksek yolcu kapasitesi ve elektrikli rayli cekis verimliligi" }
-    ],
-    env: [
-      { q: "CEVREYE BAK: Basini kaldir ve istasyondaki esintiyi hisset. Ruzgar denizden mi tepelerden mi esiyor?", a: "Izmir'in imbat ruzgari kent ici hava koridorlarini belirler." },
-      { q: "CEVREYE BAK: Bulundugun yerdeki yapay isik ile gun isiginin nerede kesisitigine dikkat et.", a: "Yeralti ve acik hat gecisleri isik algisini aninda degistirir." },
-      { q: "CEVREYE BAK: Etrafindaki tas, metal ve cam yuzeylerin hangisi ortam isisini daha soguk tutuyor?", a: "Isi iletkenligi farkli malzemeler ayni durakta farkli his verir." },
-      { q: "CEVREYE BAK: Peron veya durak cevresinde ruzgarla hareket eden en kucuk nesneyi bul.", a: "Hava akimlari gozle gorunmese de nesneler uzerinden okunabilir." },
-      { q: "CEVREYE BAK: Yakinindaki bir agac, saksi veya yesil dokuya bak; yapraklari gunese nasil donmus?", a: "Bitkiler gun isigi acisina gore yonelim (fototropizma) gosterir." },
-      { q: "CEVREYE BAK: Tren veya tramvay yaklasirken raylardan gelen titresimi ayak tabaninda hisset.", a: "Ses dalgalari kati raylarda havadakinden cok daha hizli ilerler." },
-      { q: "CEVREYE BAK: Gokyuzune bakabildigin acidan bulutlarin hareket yonunu ve hizini gozlemle.", a: "Ust atmosfer ruzgari yer seviyesindeki esintiden farkli yonde olabilir." },
-      { q: "CEVREYE BAK: Istasyon tavani veya golgelik tasariminin hava sirkulasyonunu nasil yonlendirdigine bak.", a: "Acik acikliklar sicak havanin yukselip tahliye olmasini saglar." },
-      { q: "CEVREYE BAK: Cevrendeki su birikintisi, sulama izi veya nemli bir yuzeyde yansima acisini incele.", a: "Isigin gelis ve yansima acisi baktigin noktaya gore degisir." },
-      { q: "CEVREYE BAK: Bugun uzerinde tasidigin en dogal malzemeyi (pamuk, ahsap, tas, deri) fark et.", a: "Gundelik esyalarimiz dogadaki ham maddelerin izini tasir." }
-    ],
-    social: [
-      { q: "DURAK IZI: Bu duraktaki ruzgari veya esintiyi tek bir kelimeyle tarif etsen ne yazardin?", a: "Notunu Durak Defteri'ne birakip hattin diger yolcularina kucuk bir hava notu dusebilirsin." },
-      { q: "DURAK IZI: Korfez'den gelen serinligi mi, yoksa duragin icindeki isik-golge degisimini mi daha cok fark ettin?", a: "Kendi gozlemini Defter'e not duserek bu istasyona bir iz birak." },
-      { q: "DURAK IZI: Bugun bu hatta gordugun en dikkat cekici doga veya hava detayini kaydet.", a: "Durak Defteri'ni acip saat ve durak bilgisiyle kisa bir gozlem birakabilirsin." },
-      { q: "DURAK IZI: Bu duraktan disari ciktiginda ilk hangi yone dogru hava almayi secerdin?", a: "Kendi rota izlenimini Defter'e yazarak gunun akisina ekle." },
-      { q: "DURAK IZI: Istasyon kalabaliginin icinde sessizce yakaladigin o kucuk detayi not al.", a: "Kisa bir cumle bile Durak Defteri'nde hatirlanacak bir iz olur." },
-      { q: "DURAK IZI: Bugun bu duragin havasi sana sakinlik mi verdi, hareket mi?", a: "Defterdeki mod secimini ve kisa notunu birlestirerek iz birak." },
-      { q: "DURAK IZI: Raylardan gecen aracin titresimi ve ruzgarla birlesince nasil bir his birakti?", a: "Duyusal notlarini Durak Defteri'ne ekleyebilirsin." },
-      { q: "DURAK IZI: Bu istasyonda gunun su saatine ait en dogru gozlemin nedir?", a: "Saat etiketiyle birlikte Defter'e kaydedecegin not anlik bir kayit olur." },
-      { q: "DURAK IZI: Yanimdaki bos koltuk ya da peron kosesi bugun nasil bir sahne kuruyor?", a: "Kendi kelimelerinle bir durak notu birak." },
-      { q: "DURAK IZI: Bugun bu hatta birakacagin tek bir doga/mekan notu ne olurdu?", a: "Durak Defteri sekmesinden hemen yazip hattin akisina ekleyebilirsin." }
-    ]
-  },
   {
     category: "SANAT",
     name: "VERA",
-    focus: "RENK & IMAJ",
+    focus: "RENK & İMAJ",
     img: "vera.png",
     silImg: "vera_siluet.png",
     color: "#A855F7",
     accent: "#38BDF8",
     icon: "🎨",
     voiceLines: [
-      "Sey... su aksam isiginin dususu cok sessiz, sanki birazdan bir resim olacakmis gibi.",
-      "Kalabalikta one cikmayi pek sevmem ama su duvarin rengi icimde bir sey kipirdatti.",
-      "Belki cok yuksek sesle soylemem ama Korfez'in o yumusak tonu bana hep uzak kiyilari fisildar.",
-      "Kucuk bir eskiz defterim var, genelde kimseye gostermem... ama buradaki golgeler cok guzel.",
-      "Burada kendi halimde renklere bakiyorum; bes yol arkadasim daha farkli seslerle hattin baska yerlerinde, sessizce duruyorlar.",
-      "Bazen tek bir kelime bile fazla gelir; sadece isigin cama degdigi ani tutmak istersin.",
-      "Sehrin gurultusu arasinda kendi kosemi bulmak biraz zaman aliyor ama bulunca da birakasi gelmiyor.",
-      "Icimden bir his bu duragin birazdan farkli bir hikaye acacagini soyluyor... ya da sadece ruzgar oyle esti.",
-      "Cizgilerim bazen titrek cikar, belki biraz cekingenimdir; ama renklerim hic yalan soylemez.",
-      "Ben kendi sessizligimde bir iz biraktim; bes arkadasim daha baska tonlarla bu yolculugun bir yerlerinde."
+      "Şey... şu akşam ışığının düşüşü çok sessiz, sanki birazdan bir resim olacakmış gibi.",
+      "Kalabalıkta öne çıkmayı pek sevmem ama şu duvarın rengi içimde bir şey kıpırdattı.",
+      "Belki çok yüksek sesle söylemem ama Körfez'in o yumuşak tonu bana hep uzak kıyıları fısıldar.",
+      "Küçük bir eskiz defterim var, genelde kimseye göstermem... ama buradaki gölgeler çok güzel.",
+      "Burada kendi hâlimde renklere bakıyorum; beş yol arkadaşım daha farklı seslerle hattın başka yerlerinde, sessizce duruyorlar.",
+      "Bazen tek bir kelime bile fazla gelir; sadece ışığın cama değdiği anı tutmak istersin.",
+      "Şehrin gürültüsü arasında kendi köşemi bulmak biraz zaman alıyor ama bulunca da bırakası gelmiyor.",
+      "İçimden bir his bu durağın birazdan farklı bir hikâye açacağını söylüyor... ya da sadece rüzgâr öyle esti.",
+      "Çizgilerim bazen titrek çıkar, belki biraz çekingenimdir; ama renklerim hiç yalan söylemez.",
+      "Ben kendi sessizliğimde bir iz bıraktım; beş arkadaşım daha başka tonlarla bu yolculuğun bir yerlerinde."
     ],
     trivia: [
-      { q: "Izmir'in kiyilarini ve aksam isigini dizelerinde yasatan unlu sairimiz kimdir?", a: "Attila Ilhan" },
-      { q: "Tarihi Asansor semtiyle ozdeslesen Akdeniz muzigi sanatcisi kimdir?", a: "Dario Moreno" },
-      { q: "Konak'ta erken donem Izmir fotografcilik tarihine odaklanan kultur merkezi hangisidir?", a: "APIKAM / Izmir Fotografhanesi" },
-      { q: "Alsancak'ta tarihi bir un fabrikasindan donusturulen buyuk kultur-sanat kompleksi hangisidir?", a: "Izmir Kultur Sanat Fabrikasi" },
-      { q: "Konak Pier'in celik konstruksiyon tasariminda imzasi bulunan unlu Fransiz muhendis kimdir?", a: "Gustave Eiffel" },
-      { q: "Kulturpark icinde yer alan ve Izmir'in cagdas sanat sergilerine ev sahipligi yapan yapi hangisidir?", a: "Atlas Pavyonu" },
-      { q: "Izmir Devlet Opera ve Balesi'nin tarihi sahnesi olan Elhamra Sahnesi hangi semttedir?", a: "Konak (Milli Kutuphane Caddesi)" },
-      { q: "Karsiyaka sahilinde yer alan ve unlu sairin adini tasiyan edebiyat muzesi hangisidir?", a: "Attila Ilhan Siir Muzesi" },
-      { q: "Izmir Buyuksehir Belediyesi'nin kent genelinde tasarim kulturunu bulusturdugu yillik etkinlik dizisinin adi nedir?", a: "Iyi Tasarim Izmir" },
-      { q: "Guzelyali sahilinde yer alan ve buyuk konserlere ev sahipligi yapan sanat merkezi hangisidir?", a: "Ahmed Adnan Saygun Sanat Merkezi (AASSM)" }
+      { q: "İzmir'in kıyılarını ve akşam ışığını dizelerinde yaşatan ünlü şairimiz kimdir?", a: "Attilâ İlhan" },
+      { q: "Tarihi Asansör semtiyle özdeşleşen Akdeniz müziği sanatçısı kimdir?", a: "Dario Moreno" },
+      { q: "Konak'ta erken dönem İzmir fotoğrafçılık tarihine odaklanan kültür merkezi hangisidir?", a: "APİKAM / İzmir Fotoğrafhanesi" },
+      { q: "Alsancak'ta tarihi bir un fabrikasından dönüştürülen büyük kültür-sanat kompleksi hangisidir?", a: "İzmir Kültür Sanat Fabrikası" },
+      { q: "Konak Pier'in çelik konstrüksiyon tasarımında imzası bulunan ünlü Fransız mühendis kimdir?", a: "Gustave Eiffel" },
+      { q: "Kültürpark içinde yer alan ve İzmir'in çağdaş sanat sergilerine ev sahipliği yapan yapı hangisidir?", a: "Atlas Pavyonu" },
+      { q: "İzmir Devlet Opera ve Balesi'nin tarihi sahnesi olan Elhamra Sahnesi hangi semttedir?", a: "Konak (Millî Kütüphane Caddesi)" },
+      { q: "Karşıyaka sahilinde yer alan ve ünlü şairin adını taşıyan edebiyat müzesi hangisidir?", a: "Attilâ İlhan Şiir Müzesi" },
+      { q: "İzmir Büyükşehir Belediyesi'nin kent genelinde tasarım kültürünü buluşturduğu yıllık etkinlik dizisinin adı nedir?", a: "İyi Tasarım İzmir" },
+      { q: "Güzelyalı sahilinde yer alan ve büyük konserlere ev sahipliği yapan sanat merkezi hangisidir?", a: "Ahmed Adnan Saygun Sanat Merkezi (AASSM)" }
     ],
     env: [
-      { q: "CEVREYE BAK: Etrafindaki yolculara bak; bugun en canli rengi giyen kisinin rengini durakta ara!", a: "Renk avi dikkati ekrandan gercek mekana tasir." },
-      { q: "CEVREYE BAK: Bulundugun alandaki en guclu geometrik tekrari (cizgi, kare veya kemer) bul.", a: "Mimari ritim sehir fotografciliginin temelidir." },
-      { q: "CEVREYE BAK: Gozunu birkac saniye kis ve onundeki sahneyi sadece acik-koyu lekeler olarak gor.", a: "Ton degeri (valor) ayrimi gorsel algiyi keskinlestirir." },
-      { q: "CEVREYE BAK: Yakinindaki bir yuzeyde zamanla olusmus doku, catlak veya katman izini incele.", a: "Patina ve yuzey dokusu sehrin yasanmisligini anlatir." },
-      { q: "CEVREYE BAK: Etrafindaki tabelalarda kullanilan yazi karakterlerinin kalin ve ince kontrastina bak.", a: "Tipografi sehrin sessiz gorsel dilidir." },
-      { q: "CEVREYE BAK: Su an isigin dustugu en parlak nokta ile en derin golge arasindaki gecisi izle.", a: "Kontrast bir sahneye derinlik ve dramatik etki katar." },
-      { q: "CEVREYE BAK: Cevrende iki tamamlayici rengin (ornegin mavi-turuncu veya kirmizi-yesil) yan yana geldigi bir yer bul.", a: "Tamamlayici renkler birbirinin canliligini artirir." },
-      { q: "CEVREYE BAK: Karsindaki bir pencere, cam veya metal yuzeydeki yansimayi bir tablo cercevesi gibi izle.", a: "Yansimalar ayni anda iki farkli mekani ust uste bindirir." },
-      { q: "CEVREYE BAK: Duraktaki insanlarin ellerindeki canta, kitap veya kulaklik detaylarindan bir karakter hikayesi kur.", a: "Gozlemsel eskiz kucuk nesnelerden karakter yaratir." },
-      { q: "CEVREYE BAK: Basini hafifce yana eg ve bulundugun mekanin perspektif cizgilerinin nerede birlestigine bak.", a: "Kacis noktasi bakis acisini degistirdiginde tamamen yenilenir." }
+      { q: "ÇEVREYE BAK: Etrafındaki yolculara bak; bugün en canlı rengi giyen kişinin rengini durakta ara!", a: "Renk avı dikkati ekrandan gerçek mekâna taşır." },
+      { q: "ÇEVREYE BAK: Bulunduğun alandaki en güçlü geometrik tekrarı (çizgi, kare veya kemer) bul.", a: "Mimari ritim şehir fotoğrafçılığının temelidir." },
+      { q: "ÇEVREYE BAK: Gözünü birkaç saniye kıs ve önündeki sahneyi sadece açık-koyu lekeler olarak gör.", a: "Ton değeri (valor) ayrımı görsel algıyı keskinleştirir." },
+      { q: "ÇEVREYE BAK: Yakınındaki bir yüzeyde zamanla oluşmuş doku, çatlak veya katman izini incele.", a: "Patina ve yüzey dokusu şehrin yaşanmışlığını anlatır." },
+      { q: "ÇEVREYE BAK: Etrafındaki tabelalarda kullanılan yazı karakterlerinin kalın ve ince kontrastına bak.", a: "Tipografi şehrin sessiz görsel dilidir." },
+      { q: "ÇEVREYE BAK: Şu an ışığın düştüğü en parlak nokta ile en derin gölge arasındaki geçişi izle.", a: "Kontrast bir sahneye derinlik ve dramatik etki katar." },
+      { q: "ÇEVREYE BAK: Çevrende iki tamamlayıcı rengin (örneğin mavi-turuncu veya kırmızı-yeşil) yan yana geldiği bir yer bul.", a: "Tamamlayıcı renkler birbirinin canlılığını artırır." },
+      { q: "ÇEVREYE BAK: Karşındaki bir pencere, cam veya metal yüzeydeki yansımayı bir tablo çerçevesi gibi izle.", a: "Yansımalar aynı anda iki farklı mekânı üst üste bindirir." },
+      { q: "ÇEVREYE BAK: Duraktaki insanların ellerindeki çanta, kitap veya kulaklık detaylarından bir karakter hikâyesi kur.", a: "Gözlemsel eskiz küçük nesnelerden karakter yaratır." },
+      { q: "ÇEVREYE BAK: Başını hafifçe yana eğ ve bulunduğun mekânın perspektif çizgilerinin nerede birleştiğine bak.", a: "Kaçış noktası bakış açısını değiştirdiğinde tamamen yenilenir." }
     ],
     social: [
-      { q: "DURAK IZI: Bu duragin isigi ve renkleri bir kare fotograf olsaydi nasil bir ton paleti cikardi?", a: "Gordugun renkleri kisa bir not olarak Durak Defteri'ne birakabilirsin." },
-      { q: "DURAK IZI: Su an etrafindaki en sessiz ama en etkileyici gorsel detay hangisi?", a: "Sessiz bir gozlem notu Defter'de kendi kosesini bulur." },
-      { q: "DURAK IZI: Bu duraktan gecen gunun isigi sana hangi rengi veya mevsimi hatirlatti?", a: "Kisa bir imaj notu birakmak icin Durak Defteri'ni acabilirsin." },
-      { q: "DURAK IZI: Peronda veya vagonda yakaladigin kucuk bir kontrast anini tarif et.", a: "Iki zıt tonu ya da detayi not duserek bu ana ekle." },
-      { q: "DURAK IZI: Bu duraga ait tek bir eskiz fikrin olsa neyi cizerdin?", a: "Defter'e kisa bir satır birakarak anin goruntusunu kaydet." },
-      { q: "DURAK IZI: Camdan yansiyan sehir parcalari bugun nasil bir kolaj olusturuyor?", a: "Gordugun yansimayi kisa bir cumleyle Durak Defteri'ne yaz." },
-      { q: "DURAK IZI: Duraktaki tipografi, tabela veya yuzey dokusu arasinda gozune carpan ne oldu?", a: "Kucuk gorsel ayrintilari paylasmak Durak Defteri'ni zenginlestirir." },
-      { q: "DURAK IZI: Bu anin sessizligine eslik eden bir renk ya da doku notu birak.", a: "Defter'deki not alanini kullanarak kendi izlenimini yaz." },
-      { q: "DURAK IZI: Bugun bu durakta gordugun en zarif ya da beklenmedik ayrinti neydi?", a: "Kisa bir notla bu ani yolculuk arsivine ekle." },
-      { q: "DURAK IZI: Bu duragin duvarinda veya ekraninda gormeyi sevecegin bir gorsel hissi yaz.", a: "Durak Defteri'ne birakacagin tek satir bile yeterli." }
+      { q: "ORTAK AN & İZ: Bu durağın ışığı ve renkleri bir kare fotoğraf olsaydı nasıl bir ton paleti çıkardı? Gördüğün renkleri Durak Defteri'ne tek satır bırak.", a: "Defter'e bırakacağın kısa renk notu, bu istasyondaki anlık ışık izlenimini diğer yolcularla buluşturur." },
+      { q: "ORTAK AN & İZ: Şu an etrafındaki en sessiz ama en etkileyici görsel detayı yakala ve kendi kelimelerinle Defter'e not düş.", a: "Sessiz bir gözlem, kalabalık hattın ortasında ortak bir durak hikâyesine dönüşür." },
+      { q: "ORTAK AN & İZ: Bu duraktan geçen günün ışığı sana hangi rengi veya mevsimi hatırlattı? Durak Defteri'nde küçük bir imaj izi bırak.", a: "Kısa bir imaj notuyla bu durağın o anki atmosferini yolculuk defterine sabitleyebilirsin." },
+      { q: "ORTAK AN & İZ: Peronda veya vagonda yakaladığın küçük bir kontrast anını (ışık-gölge, eski-yeni, hareket-durgunluk) Defter'e yaz.", a: "İki zıt tonu veya detayı not düşmek, mekâna çok katmanlı bir bakış ekler." },
+      { q: "ORTAK AN & İZ: Bu durağa ait tek bir eskiz fikrin olsa neyi çizerdin? Fikrini Durak Defteri'ne kısa bir satır olarak bırak.", a: "Çizilmemiş bir eskizin fikri bile Defter'de ortak bir hayal gücü izi yaratır." },
+      { q: "ORTAK AN & İZ: Camdan yansıyan şehir parçaları bugün nasıl bir kolaj oluşturuyor? Yakaladığın yansımayı Defter'e kaydet.", a: "Hareketli yansımaları not etmek, pencere kenarındaki yolculuk anını görünür kılar." },
+      { q: "ORTAK AN & İZ: Duraktaki tabela, tipografi veya yüzey dokusu arasında gözüne çarpan ayrıntıyı tek cümleyle Defter'e ekle.", a: "Küçük görsel ayrıntılar, hattın günlük görsel günlüğünü zenginleştirir." },
+      { q: "ORTAK AN & İZ: Bu anın sessizliğine eşlik eden bir renk veya doku notu seç ve Durak Defteri'ne bırak.", a: "Kısa bir dokunsal veya görsel not, durağın o saatteki ruhunu taşır." },
+      { q: "ORTAK AN & İZ: Bugün bu durakta gördüğün en zarif veya beklenmedik ayrıntıyı bir notla yolculuk arşivine ekle.", a: "Durak Defteri'nde zaman ve istasyon bilgisiyle birlikte saklanır." },
+      { q: "ORTAK AN & İZ: Bu durağın duvarında veya ekranında görmeyi seveceğin görsel hissi tek cümleyle Durak Defteri'ne yaz.", a: "Tek satırlık bir izlenim bile hattın ortak defterine yeni bir ton katar." }
     ]
   },
   {
-    category: "POP",
-    name: "ZIPIR",
-    focus: "RITIM & SEHIR HAVASI",
-    img: "zipir.png",
-    silImg: "zipir_siluet.png",
-    color: "#D946EF",
-    accent: "#FFE600",
-    icon: "⭐",
-    voiceLines: [
-      "Hop, geldik! Raylarin temposu tuttu mu durakta bile sahne kurulur, kimse sikilmasin!",
-      "Bir elde cay, diger elde ritim — su vagonun enerjisini iki saniyede yukari cekerim!",
-      "Sessiz durmak bana gore degil; selam ver, goz kirp, devam et, hayat zaten hizli akiyor!",
-      "Gevrek citirtisi bile bu sehirde ayri bir nakarat, duyamayana bir daha calalim!",
-      "Tek kisilik sov kesmez tabii; bes kafadarim daha farkli durak ve vagonlarda sahneyi kizistiriyor!",
-      "Kulakliktan tasan baslarla tramvay raylari ayni anda vuruyorsa gun bosa gitmemis demektir!",
-      "Sehrin en parlayan ani tam su an, gozunu kirparsan kacirirsin, benden soylemesi!",
-      "Modun dusukse dert etme, iki durak sonra ritmi buluruz — ben hep buradayim!",
-      "Her kosede ayri bir hikaye donuyor, ben de tam ortasinda el salliyorum!",
-      "Beni yakaladin ama arka tarafta bes renkli karakter daha var, gozun acik olsun!"
-    ],
-    trivia: [
-      { q: "Zeki Muren'in Izmir Fuari sahne enerjisi bugun bu metro duragina inse ilk ne derdi?", a: "'Bu tunelde spot isigi yok ama kalpler parluyor!'" },
-      { q: "Izmir'de vapurda gevrek ve cay esliginde yapilan molanin en ikonik ani hangisidir?", a: "Korfez ruzgarina karsi ilk yudum ani!" },
-      { q: "Izmir Enternasyonal Fuari'nin geleneksel olarak ev sahipligi yaptigi ikonik park hangisidir?", a: "Kulturpark" },
-      { q: "Izmir mutfaginda 'kumru' sandvicinin geleneksel ekmegine rengini ve dokusunu veren malzeme nedir?", a: "Nohut mayasi ve bol susam" },
-      { q: "Izmir'de simide 'gevrek', cekirdege 'cigdem' denmesi sehrin hangi kulturel ozelligini yansitir?", a: "Kendine ozgu yerel kent agzi ve gundelik yasam kulturunu" },
-      { q: "Sezen Aksu'nun buyudugu ve sarkilarina ilham veren Izmir semti hangisidir?", a: "Uckuyular / Goztepe cevresi" },
-      { q: "Izmir'in efsanevi rock gruplarindan Vega ve Model gibi isimlerin beslendigi sahne kulturu hangi semtte yogunlasmistir?", a: "Alsancak ve Bornova canli muzik sahneleri" },
-      { q: "Sabahin erken saatlerinde firindan cikan boyozun yaninda Izmir'de en klasik eslikci nedir?", a: "Firinlanmis yumurta ve demli cay" },
-      { q: "Izmir Korfezi'nde nostaljik gezi turlari da yapan emektar vapurlardan birinin adi nedir?", a: "Bergama Vapuru" },
-      { q: "Kordon'da gun batiminda cimleri doldurma/oturma rituelinin en vazgecilmez iki eslikcisi nedir?", a: "Cigdem ve sohbet" }
-    ],
-    env: [
-      { q: "CEVREYE BAK: Kulakligini 10 saniyeligine cikar ve istasyonun ayak sesi, anons ve ray ritmini dinle.", a: "Her istasyonun kendine ozgu bir sehir ritmi vardir." },
-      { q: "CEVREYE BAK: Cevrendeki en enerjik yuruyen veya gulumseyen yolcuyu fark et ve modunu yukselt.", a: "Pozitif beden dili kalabalikta bile hizla yayilir." },
-      { q: "CEVREYE BAK: Kapi acilma-kapanma uyarisi ile adim sesleri arasinda kendine gizli bir muzik ritmi kur.", a: "Gundelik sehir sesleri dogal bir perkusyon olusturur." },
-      { q: "CEVREYE BAK: Etrafindaki vitrin, afis veya ekranlarda gozune carpan en iddiali kelimeyi sec.", a: "Sehir afisleri anlik ruh halini yakalayan sloganlarla doludur." },
-      { q: "CEVREYE BAK: Vagonda veya durakta insanlarin en cok hangi yone baktigini gozlemle.", a: "Ortak odak noktasi mekanin enerjisini belirler." },
-      { q: "CEVREYE BAK: Cevrendeki bir ayakkabi, canta veya aksesuar detayindan 80'ler/90'lar havasi yakala.", a: "Retro detaylar sokak modasinda her zaman geri doner." },
-      { q: "CEVREYE BAK: Camdan disari akip giden sehir isiklarini bir klip sahnesi gibi izle.", a: "Hareket halindeki sehir goruntusu anlik sinematik etki yaratir." },
-      { q: "CEVREYE BAK: Durakta bekleyenlerin bekleme stillerine bak; kim sabirsiz, kim tamamen keyfinde?", a: "Bekleme bicimleri sehrin temposunu ele verir." },
-      { q: "CEVREYE BAK: Cevrende sicak bir icecek ya da gevrek paketi tasiyan birini gorursen gunun saatini tahmin et.", a: "Sokak lezzetleri Izmir'in biyolojik saatidir." },
-      { q: "CEVREYE BAK: Bugun kendi kiyafetindeki veya esyandaki en 'sahne isigi' detayi bul.", a: "Kucuk bir detay bile gunluk enerjiyi degistirir." }
-    ],
-    social: [
-      { q: "DURAK IZI: Bu duragin su anki temposunu tek bir satirla yakalasan ne yazardin?", a: "Durak Defteri'nde hem ritim modunu isaretleyip hem kisa notunu birakabilirsin." },
-      { q: "DURAK IZI: Su an kulaginda calan ya da kafanda donen sarkiyla bu duragin havasi uyustu mu?", a: "Gunun ritim izini kisa bir notla Durak Defteri'ne ekle." },
-      { q: "DURAK IZI: Peron kalabaligi icinde en dikkat cekici enerji patlamasi nereden geliyor?", a: "Kendi gozlemini Defter'e yazarak bu ana bir iz birak." },
-      { q: "DURAK IZI: Bugun bu hatta yakaladigin en neseli ya da canli an hangisi?", a: "Durak Defteri'ni acip kisa bir yolculuk notu birakabilirsin." },
-      { q: "DURAK IZI: Vagon kapisi acildiginda iceri giren ilk ruzgar ve ses nasil bir tempo verdi?", a: "Anlik sehir havasini kelimelere dokup Defter'e ekle." },
-      { q: "DURAK IZI: Bu durakta gunun hangi enerjisi baskin: acele mi, keyif mi, merak mi?", a: "Notunu birakarak bu duragin o anki ruhunu kaydet." },
-      { q: "DURAK IZI: Bugun bu hatta kendi modunu iki kelimede ozetlesen ne olurdu?", a: "Kisa notun Durak Defteri'nde son izler arasinda yer alir." },
-      { q: "DURAK IZI: Duraktaki hareketlilige bakinca aklina gelen ilk sehir sahnesi ne?", a: "Kendi kelimelerinle bir durak izi birak." },
-      { q: "DURAK IZI: Bugun yolculugunun en parlak anini tek cumlede topla.", a: "Durak Defteri'nden hemen kaydedip hattin akisina katabilirsin." },
-      { q: "DURAK IZI: Bu duraktan gecerken geride birakmak istedigin kisa bir selam notu yaz.", a: "Defter'e birakacagin not diger yolculara gulumseme birakir." }
-    ]
-  },
-  {
-    category: "COGRAFYA",
-    name: "HALID",
-    focus: "YON & TOPOGRAFYA",
+    category: "COĞRAFYA",
+    name: "HALİD",
+    focus: "YÖN & TOPOGRAFYA",
     img: "halid.png",
     silImg: "halid_siluet.png",
     color: "#38BDF8",
     accent: "#FB923C",
     icon: "🧭",
     voiceLines: [
-      "Acele etme evlat, tren de gelir vapur da; sehir kendi hizinda akinca daha iyi anlasilir.",
-      "Yokusun egimi de kiyinin duzlugu de yerli yerinde; Izmir'in haritasi insani yormaz, yeter ki yonunu bil.",
-      "Beklemek her zaman kayip degildir; soluklanirsin, etrafina bakarsin, aklin yerine gelir.",
-      "Korfez nerede duruyorsa kible de oradadir; bu sehrin kiyisi insana hep saglam bir dayanak verir.",
-      "Ilk izi benden aldin evlat; geriye kalan bes iz de sehrin baska rotalarinda sabirla yolunu bekliyor.",
-      "Istasyon kalabaligi gelir gecer, asil olan ayaklarinin yere saglam basmasi ve aceleye kapilmamasi.",
-      "Her aktarma iki yakayi birbirine baglar; hayat da biraz oyle, sabirla baglandikca butunlenir.",
-      "Ruzgar sert esse de kiyi cizgisi yerinden oynamaz; sen de kendi dengeni koru.",
-      "Duragin adi degisir, saat ilerler ama bu sehrin topografyasi hep ayni guveni verir.",
-      "Benim rotam sakin ve net; diger bes yolcunun izini de agir agir, keyfini cikararak bulsun."
+      "Acele etme evlat, tren de gelir vapur da; şehir kendi hızında akınca daha iyi anlaşılır.",
+      "Yokuşun eğimi de kıyının düzlüğü de yerli yerinde; İzmir'in haritası insanı yormaz, yeter ki yönünü bil.",
+      "Beklemek her zaman kayıp değildir; soluklanırsın, etrafına bakarsın, aklın yerine gelir.",
+      "Körfez nerede duruyorsa kıble de oradadır; bu şehrin kıyısı insana hep sağlam bir dayanak verir.",
+      "İzler sırayla birikir evlat; diğer beş yol arkadaşım da şehrin başka rotalarında sabırla yerini alıyor.",
+      "İstasyon kalabalığı gelir geçer, asıl olan ayaklarının yere sağlam basması ve aceleye kapılmaması.",
+      "Her aktarma iki yakayı birbirine bağlar; hayat da biraz öyle, sabırla bağlandıkça bütünlenir.",
+      "Rüzgâr sert esse de kıyı çizgisi yerinden oynamaz; sen de kendi dengeni koru.",
+      "Durağın adı değişir, saat ilerler ama bu şehrin topografyası hep aynı güveni verir.",
+      "Benim rotam sakin ve net; diğer beş yolcunun izini de ağır ağır, keyfini çıkararak bulsun."
     ],
     trivia: [
-      { q: "Kadifekale (Pagos) yamaclarindan bakildiginda Izmir'in kiyi-ic kesim yukselti farki nasil bir siluet olusturur?", a: "Korfeze bakan katmanli bir dogal amfi silueti." },
-      { q: "Gediz Nehri'nin tasidigi aluvyonlar Izmir kiyilarinda hangi yasam alanlarini besler?", a: "Kus cennetleri, sazliklar ve kiyi sulak alanlarini." },
-      { q: "Izmir Korfezi'ni kuzey ve guney kiyilari boyunca birlestiren deniz ulasimi hangi iki ana yakayi baglar?", a: "Karsiyaka/Bostanli kuzey kiyisi ile Konak/Alsancak/Uckuyular guney kiyisini" },
-      { q: "Izmir'in guneybatisinda yer alan ve yarimada cografyasiyla bilinen ruzgarli bolge hangisidir?", a: "Urla - Cesme - Karaburun Yarimadasi" },
-      { q: "T2 Karsiyaka ve Konak tramvay hatlarinin buyuk bolumunun kiyiya paralel ilerlemesinin temel cografi avantaji nedir?", a: "Duz kiyi seridi sayesinde yuksek erisilebilirlik ve kesintisiz gorus hatti" },
-      { q: "Izmir'i kuzeyden cevreyen ve zirvesinde Karagol'u barindiran dag kutlesi hangisidir?", a: "Yamanlar Dagi" },
-      { q: "Izmir'in dogusunda yukselen ve zengin bitki ortusuyle bilinen milli park statusundeki dag hangisidir?", a: "Spil Dagi" },
-      { q: "Tarihi Asansor yapisinin insa edilme nedeni hangi cografi engeli asmakti?", a: "Mithatpasa Caddesi ile Halil Rifat Pasa semti arasindaki dik falez yukselti farkini" },
-      { q: "Izmir Korfezi'nin ic, orta ve dis korfez olarak ayrilmasinda belirleyici olan cografi unsur nedir?", a: "Kiyi girinti-cikintilari, derinlik degisimi ve burun daralmalari" },
-      { q: "M1 metro hattinin Ucyol'dan Narlidere yonune uzanirken izledigi guzergah hangi kiyi aksina paraleldir?", a: "Guney Korfez kiyi hattina" }
+      { q: "Kadifekale (Pagos) yamaçlarından bakıldığında İzmir'in kıyı-iç kesim yükselti farkı nasıl bir siluet oluşturur?", a: "Körfeze bakan katmanlı bir doğal amfi silueti." },
+      { q: "Gediz Nehri'nin taşıdığı alüvyonlar İzmir kıyılarında hangi yaşam alanlarını besler?", a: "Kuş cennetleri, sazlıklar ve kıyı sulak alanlarını." },
+      { q: "İzmir Körfezi'ni kuzey ve güney kıyıları boyunca birleştiren deniz ulaşımı hangi iki ana yakayı bağlar?", a: "Karşıyaka/Bostanlı kuzey kıyısı ile Konak/Alsancak/Üçkuyular güney kıyısını." },
+      { q: "İzmir'in güneybatısında yer alan ve yarımada coğrafyasıyla bilinen rüzgârlı bölge hangisidir?", a: "Urla - Çeşme - Karaburun Yarımadası." },
+      { q: "T1 ve T2 tramvay hatlarının büyük bölümünün kıyıya paralel ilerlemesinin temel coğrafi avantajı nedir?", a: "Düz kıyı şeridi sayesinde yüksek erişilebilirlik ve kesintisiz görüş hattı." },
+      { q: "İzmir'i kuzeyden çevreleyen ve zirvesinde Karagöl'ü barındıran dağ kütlesi hangisidir?", a: "Yamanlar Dağı." },
+      { q: "İzmir'in doğusunda yükselen ve zengin bitki örtüsüyle bilinen millî park statüsündeki dağ hangisidir?", a: "Spil Dağı." },
+      { q: "Tarihi Asansör yapısının inşa edilme nedeni hangi coğrafi engeli aşmaktı?", a: "Mithatpaşa Caddesi ile Halil Rıfat Paşa semti arasındaki dik falez yükselti farkını." },
+      { q: "İzmir Körfezi'nin iç, orta ve dış körfez olarak ayrılmasında belirleyici olan coğrafi unsur nedir?", a: "Kıyı girinti-çıkıntıları, derinlik değişimi ve burun daralmaları." },
+      { q: "M1 metro hattının Üçyol'dan Narlıdere yönüne uzanırken izlediği güzergâh hangi kıyı aksına paraleldir?", a: "Güney Körfez kıyı hattına." }
     ],
     env: [
-      { q: "CEVREYE BAK: Su an yuzun hangi yone donuk? Denizin (Korfez'in) ne tarafta kaldigini parmaginla isaret et!", a: "Izmir'de yon bulmanin en dogal pusulasi Korfez'dir." },
-      { q: "CEVREYE BAK: Bulundugun noktanin deniz seviyesine yakin duz bir kiyi mi yoksa yamac etegi mi oldugunu hisset.", a: "Izmir sokaklari kiyi duzlugunden hizla sirtlara tirmanir." },
-      { q: "CEVREYE BAK: Gunesin gokyuzundeki konumuna bakarak dogu-bati hattini zihninde ciz.", a: "Gunesin acisi gunun her saatinde dogal yon tayini saglar." },
-      { q: "CEVREYE BAK: Cevrendeki yonlendirme tabelalarinda adi gecen en uzak semti bul ve mesafesini tahmin et.", a: "Durak tabelalari sehrin makro olcegini zihinde canlandirir." },
-      { q: "CEVREYE BAK: Etrafindaki yollarda arac ve yaya akisinin hangi eksende yogunlastigini izle.", a: "Kiyiya paralel arterler Izmir'in ana ulasim omurgasini olusturur." },
-      { q: "CEVREYE BAK: Bulundugun yerden ufuk cizgisini veya en yuksek tepe siluetini secmeye calis.", a: "Kadifekale ve Yamanlar siluetleri Izmir'in dogal nirengi noktalaridir." },
-      { q: "CEVREYE BAK: Yakinindaki bir kavsak veya aktarma noktasinda kac farkli ulasim turunun kesisitigini say.", a: "Cok modlu aktarma noktalarinin kent cografyasindaki dugum yerleridir." },
-      { q: "CEVREYE BAK: Kaldirim ve zemin egiminin su akisini hangi yone dogru yonlendirdigine bak.", a: "Kent ici egimler her zaman en yakin kiyi veya dere yatagina iner." },
-      { q: "CEVREYE BAK: Su an bulundugun semtin komsu iki semtini gozunu kapatmadan yonleriyle eslestir.", a: "Zihinsel harita kurmak sehirle bag kurmayi guclendirir." },
-      { q: "CEVREYE BAK: Vapur dudugu, marti sesi veya deniz kokusu ulasiyorsa kiyinin ne kadar yakin oldugunu olc.", a: "Kiyi etkisi Izmir'de birkac sokak iceriye kadar hissedilir." }
+      { q: "ÇEVREYE BAK: Şu an yüzün hangi yöne dönük? Denizin (Körfez'in) ne tarafta kaldığını parmağınla işaret et!", a: "İzmir'de yön bulmanın en doğal pusulası Körfez'dir." },
+      { q: "ÇEVREYE BAK: Bulunduğun noktanın deniz seviyesine yakın düz bir kıyı mı yoksa yamaç eteği mi olduğunu hisset.", a: "İzmir sokakları kıyı düzlüğünden hızla sırtlara tırmanır." },
+      { q: "ÇEVREYE BAK: Güneşin gökyüzündeki konumuna bakarak doğu-batı hattını zihninde çiz.", a: "Güneşin açısı günün her saatinde doğal yön tayini sağlar." },
+      { q: "ÇEVREYE BAK: Çevrendeki yönlendirme tabelalarında adı geçen en uzak semti bul ve mesafesini tahmin et.", a: "Durak tabelaları şehrin makro ölçeğini zihinde canlandırır." },
+      { q: "ÇEVREYE BAK: Etrafındaki yollarda araç ve yaya akışının hangi eksende yoğunlaştığını izle.", a: "Kıyıya paralel arterler İzmir'in ana ulaşım omurgasını oluşturur." },
+      { q: "ÇEVREYE BAK: Bulunduğun yerden ufuk çizgisini veya en yüksek tepe siluetini seçmeye çalış.", a: "Kadifekale ve Yamanlar siluetleri İzmir'in doğal nirengi noktalarıdır." },
+      { q: "ÇEVREYE BAK: Yakınındaki bir kavşak veya aktarma noktasında kaç farklı ulaşım türünün kesiştiğini say.", a: "Çok modlu aktarma noktaları kent coğrafyasının düğüm yerleridir." },
+      { q: "ÇEVREYE BAK: Kaldırım ve zemin eğiminin su akışını hangi yöne doğru yönlendirdiğine bak.", a: "Kent içi eğimler her zaman en yakın kıyı veya dere yatağına iner." },
+      { q: "ÇEVREYE BAK: Şu an bulunduğun semtin komşu iki semtini gözünü kapatmadan yönleriyle eşleştir.", a: "Zihinsel harita kurmak şehirle bağ kurmayı güçlendirir." },
+      { q: "ÇEVREYE BAK: Vapur düdüğü, martı sesi veya deniz kokusu ulaşıyorsa kıyının ne kadar yakın olduğunu ölç.", a: "Kıyı etkisi İzmir'de birkaç sokak içeriye kadar hissedilir." }
     ],
     social: [
-      { q: "DURAK IZI: Bu duraktan inince hangi yone adim atmak senin icin en dogal rota?", a: "Kendi yon ve rota notunu Durak Defteri'ne birakabilirsin." },
-      { q: "DURAK IZI: Bulundugun duragin kiyiya, yokusa ya da aktarmaya yakinligini nasil hissettin?", a: "Kisa bir mekan notu birakmak icin Defter sekmesini ac." },
-      { q: "DURAK IZI: Bugun bu hatta yolculuk ederken hangi yaka ya da semt aklina geldi?", a: "Rota notunu Durak Defteri'ne yazarak gunun izlerine ekle." },
-      { q: "DURAK IZI: Bu durakta beklerken yone dair yakaladigin en net farkindalik neydi?", a: "Sakin bir gozlem cumlesini Defter'e kaydet." },
-      { q: "DURAK IZI: Bir sonraki aktarma veya durak icin kendine kucuk bir rota notu birak.", a: "Durak Defteri'nde zaman ve durak bilgisiyle birlikte saklanir." },
-      { q: "DURAK IZI: Izmir'in kiyi duzluguyle tepeleri arasindaki bu geciste nasil bir his var?", a: "Kendi kelimelerinle bir durak notu birak." },
-      { q: "DURAK IZI: Bugun bu durakta yavaslamak mi daha iyi geldi, yoksa hizli ilerlemek mi?", a: "Defter'de kendi notunu birakarak gunun rotani isaretle." },
-      { q: "DURAK IZI: Bu istasyonun haritadaki yeri sana hangi komsu noktayi hatirlatiyor?", a: "Kisa bir cografi cagrism notu birakabilirsin." },
-      { q: "DURAK IZI: Bugunku yolculugunda yonunu en cok ne belirledi: saat mi, hava mi, merak mi?", a: "Durak Defteri'ne tek satirlik bir iz birak." },
-      { q: "DURAK IZI: Bu duraktan gecen bir sonraki yolcu icin kucuk bir yön/durak notu yaz.", a: "Defter'deki notlar hattin ortak haritasini kurar." }
+      { q: "ORTAK AN & İZ: Bu duraktan inince hangi yöne adım atmak senin için en doğal rota? Rota notunu Durak Defteri'ne bırak.", a: "Kendi yön ve rota izlenimini Defter'e yazarak hattın güncel haritasına katkı sunabilirsin." },
+      { q: "ORTAK AN & İZ: Bulunduğun durağın kıyıya, yokuşa veya aktarmaya yakınlığını nasıl hissettin? Kısa bir mekân notu düş.", a: "Durak Defteri'nde istasyon ve saat bilgisiyle birlikte kalıcı bir iz bırakır." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta yolculuk ederken hangi yaka veya semt aklına geldi? Defter'e tek satır ekle.", a: "Yakalar ve semtler arası çağrışımlar, şehrin zihinsel haritasını paylaşılır kılar." },
+      { q: "ORTAK AN & İZ: Bu durakta beklerken yöne dair yakaladığın en net farkındalığı Durak Defteri'ne kaydet.", a: "Sakin bir yön gözlemi, aceleyle geçen yolculuğa kısa bir duraklama ekler." },
+      { q: "ORTAK AN & İZ: Bir sonraki aktarma veya durak için kendine küçük bir rota notu bırak ve Defter'e yaz.", a: "Kendi rotana düşeceğin küçük bir not, yolculuğu daha bilinçli kılar." },
+      { q: "ORTAK AN & İZ: İzmir'in kıyı düzlüğüyle tepeleri arasındaki bu geçişte nasıl bir his var? Durak Defteri'ne not et.", a: "Coğrafi geçiş hissini kelimelere dökmek mekân algısını derinleştirir." },
+      { q: "ORTAK AN & İZ: Bugün bu durakta yavaşlamak mı daha iyi geldi, yoksa hızlı ilerlemek mi? Durak Defteri'nde işaretle.", a: "Notunla birlikte günün temposunu ve modunu kaydedebilirsin." },
+      { q: "ORTAK AN & İZ: Bu istasyonun haritadaki yeri sana hangi komşu noktayı hatırlatıyor? Kısa bir çağrışım bırak.", a: "Durak Defteri'ndeki son izler arasında yerini alır." },
+      { q: "ORTAK AN & İZ: Bugünkü yolculuğunda yönünü en çok ne belirledi: saat mi, hava mı, merak mı? Defter'e yaz.", a: "Tek cümlelik bir yön notu bile yolculuğun özetini çıkarır." },
+      { q: "ORTAK AN & İZ: Bu duraktan geçen bir sonraki yolcu için küçük bir yön veya durak notu bırak.", a: "Durak Defteri'nde bırakılan notlar hattın ortak hafızasını büyütür." }
     ]
   },
   {
-    category: "TARIH",
+    category: "BİLİM",
+    name: "KEREM",
+    focus: "İMBAT & DOĞA İZİ",
+    img: "kerem.png",
+    silImg: "kerem_siluet.png",
+    color: "#22C55E",
+    accent: "#FFE600",
+    icon: "🔬",
+    voiceLines: [
+      "Hava akımı buradan başka açıyla giriyor; notuma 0,4 derecelik bir şerh düşeyim, bilimsel ciddiyet şart.",
+      "Çatlak betonun arasından çıkan o minik yeşil ot tamamen plan dışı bir başarı; saygım arttı.",
+      "İmbat rüzgârı saatine sadık, ben sadık değilim ama ölçüm defterim son derece sadık.",
+      "Körfez suyundaki en ufak ton farkı bile tesadüf değil; gözümün üstünde kaş var, suyun üstünde akıntı.",
+      "Ben burada milimetrik hava ve doğa izi sürüyorum; diğer beş arkadaşım da hattın başka yerlerinde kendi verisini topluyor.",
+      "Şu istasyon aydınlatmasının titremesini bir tek ben mi fark ettim, yoksa gözüm fazla mı keskin?",
+      "Termometrem yok ama içimdeki sensör buranın esintisini çoktan etiketledi.",
+      "Gözlem dediğin aceleye gelmez; önce bakarsın, sonra not alırsın, sonra da kendi kendine gülümsersin.",
+      "Dışarıda rüzgâr yön değiştiriyor olabilir, benim espri kalitemin yönü ise tamamen keyfime bağlı.",
+      "Bu duraktaki izi tam kaydettim; hattın geri kalan beş meraklısı da başka noktalarda kendi hesabını tutuyor."
+    ],
+    trivia: [
+      { q: "Ödemiş çevresinde volkanik zeminlerde tanımlanan endemik göbek otu türünün adı nedir?", a: "İzmir göbek otu (Umbilicus choripetalus)." },
+      { q: "Adını doğrudan İzmir'den alan endemik soğanlı bitki türünün bilimsel adı nedir?", a: "Allium izmirense." },
+      { q: "İzmir Körfezi vapur rotalarında rüzgâr ve akıntıyı okumak hangi fizik alanıyla ilgilidir?", a: "Akışkanlar mekaniği ve meteoroloji." },
+      { q: "İzmir'e özgü olan ve sığ, tuzcul/kumlu kıyı alanlarında yetişen endemik sığırkuyruğu türünün adı nedir?", a: "İzmir sığırkuyruğu (Verbascum smyrnaeum)." },
+      { q: "İzmir Körfezi'nin yaz öğleden sonraları serinlemesini sağlayan yerel deniz melteminin adı nedir?", a: "İmbat rüzgârı." },
+      { q: "Çamaltı Tuzlası ve Gediz Deltası'nda suyun buharlaşmasıyla kristalleşen temel mineral nedir?", a: "Sodyum klorür (deniz tuzu)." },
+      { q: "Yamanlar Dağı çevresindeki volkanik kayaçların temel jeolojik kökeni nedir?", a: "Neojen dönem volkanizması (andezit ve dasit kayaçlar)." },
+      { q: "İzmir Kuş Cenneti'nde flamingoların pembe rengini almasını sağlayan besin zinciri unsuru nedir?", a: "Karotenoid zengini su kabukluları ve algler." },
+      { q: "Balçova ve Seferihisar çevresindeki sıcak su kaynakları hangi yerbilim enerjisine örnektir?", a: "Jeotermal enerji." },
+      { q: "Tramvay ve metro hatlarının kent içi karbon salımını düşürmesindeki temel fiziksel etken nedir?", a: "Yüksek yolcu kapasitesi ve elektrikli raylı çekiş verimliliği." }
+    ],
+    env: [
+      { q: "ÇEVREYE BAK: Başını kaldır ve istasyondaki esintiyi hisset. Rüzgâr denizden mi tepelerden mi esiyor?", a: "İzmir'in imbat rüzgârı kent içi hava koridorlarını belirler." },
+      { q: "ÇEVREYE BAK: Bulunduğun yerdeki yapay ışık ile gün ışığının nerede kesiştiğine dikkat et.", a: "Yeraltı ve açık hat geçişleri ışık algısını anında değiştirir." },
+      { q: "ÇEVREYE BAK: Etrafındaki taş, metal ve cam yüzeylerin hangisi ortam ısısını daha soğuk tutuyor?", a: "Isı iletkenliği farklı malzemeler aynı durakta farklı his verir." },
+      { q: "ÇEVREYE BAK: Peron veya durak çevresinde rüzgârla hareket eden en küçük nesneyi bul.", a: "Hava akımları gözle görünmese de nesneler üzerinden okunabilir." },
+      { q: "ÇEVREYE BAK: Yakınındaki bir ağaç, saksı veya yeşil dokuya bak; yaprakları güneşe nasıl dönmüş?", a: "Bitkiler gün ışığı açısına göre yönelim (fototropizm) gösterir." },
+      { q: "ÇEVREYE BAK: Tren veya tramvay yaklaşırken raylardan gelen titreşimi ayak tabanında hisset.", a: "Ses dalgaları katı raylarda havadakinden çok daha hızlı ilerler." },
+      { q: "ÇEVREYE BAK: Gökyüzüne bakabildiğin açıdan bulutların hareket yönünü ve hızını gözlemle.", a: "Üst atmosfer rüzgârı yer seviyesindeki esintiden farklı yönde olabilir." },
+      { q: "ÇEVREYE BAK: İstasyon tavanı veya gölgelik tasarımının hava sirkülasyonunu nasıl yönlendirdiğine bak.", a: "Açık açıklıklar sıcak havanın yükselip tahliye olmasını sağlar." },
+      { q: "ÇEVREYE BAK: Çevrendeki su birikintisi, sulama izi veya nemli bir yüzeyde yansıma açısını incele.", a: "Işığın geliş ve yansıma açısı baktığın noktaya göre değişir." },
+      { q: "ÇEVREYE BAK: Bugün üzerinde taşıdığın en doğal malzemeyi (pamuk, ahşap, taş, deri) fark et.", a: "Gündelik eşyalarımız doğadaki ham maddelerin izini taşır." }
+    ],
+    social: [
+      { q: "ORTAK AN & İZ: Bu duraktaki rüzgârı veya esintiyi tek bir kelimeyle tarif etsen ne yazardın? Notunu Durak Defteri'ne bırak.", a: "Kısa bir hava/esinti notu, durağın o anki fiziksel hissini diğer yolcularla paylaşır." },
+      { q: "ORTAK AN & İZ: Körfez'den gelen serinliği mi, yoksa durağın içindeki ışık-gölge değişimini mi daha çok fark ettin? Defter'e yaz.", a: "Kendi gözlemini Defter'e not düşerek bu istasyona bilimsel bir merak izi bırak." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta gördüğün en dikkat çekici doğa veya hava detayını Durak Defteri'ne kaydet.", a: "Saat ve durak bilgisiyle birlikte küçük bir saha notu oluşturur." },
+      { q: "ORTAK AN & İZ: Bu duraktan dışarı çıktığında ilk hangi yöne doğru hava almayı seçerdin? İzlenimini Defter'e ekle.", a: "Hava akımı ve yön tercihi, günün rota notlarına renk katar." },
+      { q: "ORTAK AN & İZ: İstasyon kalabalığının içinde sessizce yakaladığın o küçük detayı not al ve Defter'e bırak.", a: "Kısa bir cümle bile Durak Defteri'nde hatırlanacak bir kayıt olur." },
+      { q: "ORTAK AN & İZ: Bugün bu durağın havası sana sakinlik mi verdi, hareket mi? Gözlemini Defter'e yaz.", a: "Defterdeki mod seçimiyle birlikte anlık ortam hissini tamamlar." },
+      { q: "ORTAK AN & İZ: Raylardan geçen aracın titreşimi ve rüzgâr birleşince nasıl bir his bıraktı? Durak Defteri'ne not et.", a: "Duyusal saha notlarını Defter'de biriktirebilirsin." },
+      { q: "ORTAK AN & İZ: Bu istasyonda günün şu saatine ait en doğru doğa/ortam gözlemin nedir? Defter'e kaydet.", a: "Saat etiketiyle kaydedilen not, durağın günlük nabzını tutar." },
+      { q: "ORTAK AN & İZ: Yanındaki boş koltuk veya peron köşesi bugün nasıl bir sahne kuruyor? Notunu bırak.", a: "Kendi kelimelerinle kısa bir durak gözlemi ekleyebilirsin." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta bırakacağın tek bir doğa veya mekân notu ne olurdu? Durak Defteri'ne yaz.", a: "Durak Defteri'nden hemen kaydedip hattın akışına ekleyebilirsin." }
+    ]
+  },
+  {
+    category: "TARİH",
     name: "OSMAN",
     focus: "KATMAN & HAFIZA",
     img: "osman.png",
@@ -424,52 +369,110 @@ const CHARS = [
     accent: "#FFE600",
     icon: "🏛️",
     voiceLines: [
-      "Bugunun betonunun altinda eski limanlarin, carsilarin ve yuzyillik adimlarin agir bir yankisi vardir.",
-      "Zaman herkes icin ayni hizda akar ama sehrin hafizasi kendi hikayesini hic unutmaz.",
-      "Bir tas basamaga dokundugunda yalnizca bugunu degil, o tasi oraya koyan cagin agirligini da hissedersin.",
-      "Kemeralti'nin kivrimli yollari eski ic limanin kiyisini takip eder; gecmis bazen tam ayaklarinin altindadir.",
-      "Bu hafiza katmani tek basina anlatilmaz; bes farkli bakis daha bu yolculugun baska duraklarinda soz aliyor.",
-      "Her sehir kendi efsanesini tasir; Izmir'inki denizle tepelerin arasindaki o kadim bulusmada saklidir.",
-      "Acele edenler yalnizca tabelalari gorur, durup dinleyenler ise duvarlarin ne anlattigini duyar.",
-      "Saat Kulesi'nin golgesinden gecen her adim, bu liman kentinin bitmeyen defterine bir satir ekler.",
-      "Insan unutur, kalabalik dagilir ama eski bir guzergahin ruhu yerini daima korur.",
-      "Tarih perdesini araladin; diger bes yol arkadasim da sehrin baska yuzlerini kendi vakitlerinde anlatiyor."
+      "Bugünün betonunun altında eski limanların, çarşıların ve yüzyıllık adımların ağır bir yankısı vardır.",
+      "Zaman herkes için aynı hızda akar ama şehrin hafızası kendi hikâyesini hiç unutmaz.",
+      "Bir taş basamağa dokunduğunda yalnızca bugünü değil, o taşı oraya koyan çağın ağırlığını da hissedersin.",
+      "Kemeraltı'nın kıvrımlı yolları eski iç limanın kıyısını takip eder; geçmiş bazen tam ayaklarının altındadır.",
+      "Bu hafıza katmanı tek başına anlatılmaz; beş farklı bakış daha bu yolculuğun başka duraklarında söz alıyor.",
+      "Her şehir kendi efsanesini taşır; İzmir'inki denizle tepelerin arasındaki o kadim buluşmada saklıdır.",
+      "Acele edenler yalnızca tabelaları görür, durup dinleyenler ise duvarların ne anlattığını duyar.",
+      "Saat Kulesi'nin gölgesinden geçen her adım, bu liman kentinin bitmeyen defterine bir satır ekler.",
+      "İnsan unutur, kalabalık dağılır ama eski bir güzergâhın ruhu yerini daima korur.",
+      "Tarih perdesini araladın; diğer beş yol arkadaşım da şehrin başka yüzlerini kendi vakitlerinde anlatıyor."
     ],
     trivia: [
-      { q: "Antik Smyrna'nin kalbinde yer alan ve Roma depremi sonrasi yeniden insa edilen kamusal alan neresidir?", a: "Izmir Agorasi" },
-      { q: "Izmir Agorasi'nin 2020'de UNESCO Dunya Mirasi Gecici Listesi'ne giren basligi nedir?", a: "Izmir Tarihi Liman Kenti" },
-      { q: "Konak Meydani'nin simgesi olan Izmir Saat Kulesi hangi yil insa edilmistir?", a: "1901 (II. Abdulhamid'in tahta cikisinin 25. yili anisina)" },
-      { q: "Antik Smyrna'nin ilk yerlesim katmanlarinin bulundugu Bayrakli'daki arkeolojik alanin adi nedir?", a: "Eski Smyrna (Tepekule Hoyugu)" },
-      { q: "Kemeralti Carsisi'nin kivrimli ana caddesi olan Anafartalar Caddesi'nin bu sekli almasinin tarihsel nedeni nedir?", a: "Zamanla dolan eski antik ic limanin kiyi cizgisini takip etmesi" },
-      { q: "18. yuzyilda insa edilen ve Kemeralti'ndaki en gorkemli Osmanli ticaret yapilarindan biri olan han hangisidir?", a: "Kizlarağasi Hani" },
-      { q: "Izmir'in kurtulus gunu olarak her yil kutlanan tarih hangisidir?", a: "9 Eylul 1922" },
-      { q: "Basmane Gari'nin acildigi 19. yuzyil ortasinda Izmir'i ic Bati Anadolu'ya baglayan hat hangisiydi?", a: "Izmir - Kasaba (Turgutlu) Demiryolu" },
-      { q: "Kemeralti girisinde yer alan ve 16. yuzyil sonuna tarihlenen unlu cami hangisidir?", a: "Hisar Camii" },
-      { q: "Izmir Arkeoloji ve Tarih Muzesi'nin en bilinen antik heykel eserlerinden biri hangi tanri/figure aittir?", a: "Demeter veya Poseidon kabartma ve heykelleri" }
+      { q: "Antik Smyrna'nın kalbinde yer alan ve Roma depremi sonrası yeniden inşa edilen kamusal alan neresidir?", a: "İzmir Agorası." },
+      { q: "İzmir Agorası'nın 2020'de UNESCO Dünya Mirası Geçici Listesi'ne giren başlığı nedir?", a: "İzmir Tarihi Liman Kenti." },
+      { q: "Konak Meydanı'nın simgesi olan İzmir Saat Kulesi hangi yıl inşa edilmiştir?", a: "1901 (II. Abdülhamid'in tahta çıkışının 25. yılı anısına)." },
+      { q: "Antik Smyrna'nın ilk yerleşim katmanlarının bulunduğu Bayraklı'daki arkeolojik alanın adı nedir?", a: "Eski Smyrna (Tepekule Höyüğü)." },
+      { q: "Kemeraltı Çarşısı'nın kıvrımlı ana caddesi olan Anafartalar Caddesi'nin bu şekli almasının tarihsel nedeni nedir?", a: "Zamanla dolan eski antik iç limanın kıyı çizgisini takip etmesi." },
+      { q: "18. yüzyılda inşa edilen ve Kemeraltı'ndaki en görkemli Osmanlı ticaret yapılarından biri olan han hangisidir?", a: "Kızlarağası Hanı." },
+      { q: "İzmir'in kurtuluş günü olarak her yıl kutlanan tarih hangisidir?", a: "9 Eylül 1922." },
+      { q: "Basmane Garı'nın açıldığı 19. yüzyıl ortasında İzmir'i iç Batı Anadolu'ya bağlayan hat hangisiydi?", a: "İzmir - Kasaba (Turgutlu) Demiryolu." },
+      { q: "Kemeraltı girişinde yer alan ve 16. yüzyıl sonuna tarihlenen ünlü cami hangisidir?", a: "Hisar Camii." },
+      { q: "İzmir Arkeoloji ve Tarih Müzesi'nin en bilinen antik eserlerinden biri hangi döneme/kültüre aittir?", a: "Antik Smyrna ve Roma dönemi heykel ve kabartmaları." }
     ],
     env: [
-      { q: "CEVREYE BAK: Bastigin zemine bak ve bu hattin yuzlerce yil once kervanlarin gectigi bir ticaret yolu oldugunu hayal et.", a: "Her modern durak eski bir guzergahin uzerindedir." },
-      { q: "CEVREYE BAK: Cevrendeki yapilarda eski tas isciligi ile modern cam/betonun yan yana geldigi bir nokta ara.", a: "Izmir mimarisi farkli yuzyillarin yan yana durdugu bir kolajdir." },
-      { q: "CEVREYE BAK: Bulundugun durak veya semt adinin kokenini dusun; eski bir meslek, yapi ya da kisiden mi geliyor?", a: "Yer adlari sehrin sozlu tarih arsividir." },
-      { q: "CEVREYE BAK: Yakinindaki bir saat, tabela veya anitsal detaya bak; zamanin bu meydanda nasil aktigini hisset.", a: "Kamusal meydanlar ortak zaman hafizasi yaratir." },
-      { q: "CEVREYE BAK: Etrafindaki insanlarin bulusma bicimlerine bak; yuzyillar once de bu aksta insanlar birbirini bekliyordu.", a: "Bulusma noktalari yuzyillar degisse de ayni kalir." },
-      { q: "CEVREYE BAK: Cevrende kemer, sutun, ferforje balkon veya ahsap cumba izi tasiyan bir cephe fark et.", a: "Levanten ve Osmanli mimari izleri ara sokaklarda yasamaya devam eder." },
-      { q: "CEVREYE BAK: Su an tasidigin bir anahtar, para veya kitap gibi nesnenin yuzyil onceki halini zihninde canlandir.", a: "Gundelik nesnelerin evrimi toplumsal tarihi anlatir." },
-      { q: "CEVREYE BAK: Yolun veya rayin dogrultusuna bak; kervanlar ve eski trenler de ayni dogal gecitleri kullaniyordu.", a: "Ulasim hatlari cografyanin sundugu kadim koridorlari izler." },
-      { q: "CEVREYE BAK: Duraktaki bir panoda veya haritada eski liman hattinin bugun nerede kaldigini tahmin et.", a: "Bugunku Kemeralti'nin buyuk bolumu bir zamanlar denizdi." },
-      { q: "CEVREYE BAK: Etrafindaki sesleri dinle ve bunlarin uzerine bir pazar yeri ya da tren dudugu yankisi ekle.", a: "Isitsel hafiza mekani zaman icinde canlandirir." }
+      { q: "ÇEVREYE BAK: Bastığın zemine bak ve bu hattın yüzlerce yıl önce kervanların geçtiği bir ticaret yolu olduğunu hayal et.", a: "Her modern durak eski bir güzergâhın üzerindedir." },
+      { q: "ÇEVREYE BAK: Çevrendeki yapılarda eski taş işçiliği ile modern cam/betonun yan yana geldiği bir nokta ara.", a: "İzmir mimarisi farklı yüzyılların yan yana durduğu bir kolajdır." },
+      { q: "ÇEVREYE BAK: Bulunduğun durak veya semt adının kökenini düşün; eski bir meslek, yapı veya kişiden mi geliyor?", a: "Yer adları şehrin sözlü tarih arşividir." },
+      { q: "ÇEVREYE BAK: Yakınındaki bir saat, tabela veya anıtsal detaya bak; zamanın bu meydanda nasıl aktığını hisset.", a: "Kamusal meydanlar ortak zaman hafızası yaratır." },
+      { q: "ÇEVREYE BAK: Etrafındaki insanların buluşma biçimlerine bak; yüzyıllar önce de bu aksta insanlar birbirini bekliyordu.", a: "Buluşma noktaları yüzyıllar değişse de aynı kalır." },
+      { q: "ÇEVREYE BAK: Çevrende kemer, sütun, ferforje balkon veya ahşap cumba izi taşıyan bir cephe fark et.", a: "Levanten ve Osmanlı mimari izleri ara sokaklarda yaşamaya devam eder." },
+      { q: "ÇEVREYE BAK: Şu an taşıdığın bir anahtar, para veya kitap gibi nesnenin yüzyıl önceki halini zihninde canlandır.", a: "Gündelik nesnelerin evrimi toplumsal tarihi anlatır." },
+      { q: "ÇEVREYE BAK: Yolun veya rayın doğrultusuna bak; kervanlar ve eski trenler de aynı doğal geçitleri kullanıyordu.", a: "Ulaşım hatları coğrafyanın sunduğu kadim koridorları izler." },
+      { q: "ÇEVREYE BAK: Duraktaki bir panoda veya haritada eski liman hattının bugün nerede kaldığını tahmin et.", a: "Bugünkü Kemeraltı'nın büyük bölümü bir zamanlar denizdi." },
+      { q: "ÇEVREYE BAK: Etrafındaki sesleri dinle ve bunların üzerine bir pazar yeri veya tren düdüğü yankısı ekle.", a: "İşitsel hafıza mekânı zaman içinde canlandırır." }
     ],
     social: [
-      { q: "DURAK IZI: Bu durakta zamanin ust uste binen hangi katmanini hissettin?", a: "Kisa bir hafiza notu birakmak icin Durak Defteri'ne gec." },
-      { q: "DURAK IZI: Bugun bu noktadan gecen adimlarin ardinda nasil bir kent hikayesi canlandi?", a: "Kendi kelimelerinle bir satir yazip Defter'e ekle." },
-      { q: "DURAK IZI: Bu duragin adini duyunca akla ilk gelen eski bir Izmir sahnesi nedir?", a: "Hafiza notunu Durak Defteri'ne birakabilirsin." },
-      { q: "DURAK IZI: Bugun bu durakta zaman hizli mi akti, yoksa biraz durulmus gibi mi geldi?", a: "Anlik zaman izlenimini Defter'e not dus." },
-      { q: "DURAK IZI: Eski bir liman veya carsi hattinin yakinindayken bugunku goruntude ne dikkat cekici?", a: "Gozlemini kisa bir cumleyle Durak Defteri'ne kaydet." },
-      { q: "DURAK IZI: Bu duraga birakacagin kucuk tarih/hafiza notu ne olurdu?", a: "Durak Defteri'ni acip saat etiketiyle birlikte birak." },
-      { q: "DURAK IZI: Bugun bu hatta gordugun en kalici kent ayrintisini tek cumlede ozetle.", a: "Defterdeki son izler arasinda yerini alsin." },
-      { q: "DURAK IZI: Bu durakta bekleyenlerin arasinda gecmisin hangi kucuk yankisini sezdin?", a: "Kisa bir notla yolculuk defterine katki sagla." },
-      { q: "DURAK IZI: Bugun bu semte dair aklinda kalan en net hatira ya da izlenim nedir?", a: "Durak Defteri'nden kolayca kaydedebilirsin." },
-      { q: "DURAK IZI: Bu duragin bugunku haline birakacagin tek satirlik zaman notunu yaz.", a: "Defter'e birakacagin not sehrin guncel hafizasina eklenir." }
+      { q: "ORTAK AN & İZ: Bu durakta zamanın üst üste binen hangi katmanını hissettin? Hafıza notunu Durak Defteri'ne bırak.", a: "Kısa bir hafıza notu, günümüzün durağına geçmişin katmanını ekler." },
+      { q: "ORTAK AN & İZ: Bugün bu noktadan geçen adımların ardında nasıl bir kent hikâyesi canlandı? Defter'e yaz.", a: "Kendi kelimelerinle bir satır yazıp hattın güncel defterine ekleyebilirsin." },
+      { q: "ORTAK AN & İZ: Bu durağın adını duyunca akla ilk gelen eski bir İzmir sahnesini Durak Defteri'ne not et.", a: "Küçük bir tarihsel çağrışım, yolculuğa derinlik katar." },
+      { q: "ORTAK AN & İZ: Bugün bu durakta zaman hızlı mı aktı, yoksa biraz durulmuş gibi mi geldi? Defter'e kaydet.", a: "Anlık zaman algısını not düşerek bu durağın izini bırak." },
+      { q: "ORTAK AN & İZ: Eski bir liman veya çarşı hattının yakınındayken bugünkü görüntüde ne dikkat çekici? Defter'e yaz.", a: "Gözlemini kısa bir cümleyle Durak Defteri'ne ekleyebilirsin." },
+      { q: "ORTAK AN & İZ: Bu durağa bırakacağın küçük tarih veya hafıza notu ne olurdu? Durak Defteri'ne bırak.", a: "Saat etiketiyle birlikte yolculuk arşivinde yerini alır." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta gördüğün en kalıcı kent ayrıntısını tek cümlede Durak Defteri'ne özetle.", a: "Defterdeki son izler arasında görünür olur." },
+      { q: "ORTAK AN & İZ: Bu durakta bekleyenlerin arasında geçmişin hangi küçük yankısını sezdin? Not düş.", a: "Kısa bir notla ortak yolculuk defterine katkı sağlayabilirsin." },
+      { q: "ORTAK AN & İZ: Bugün bu semte dair aklında kalan en net hatıra veya izlenimi Durak Defteri'ne yaz.", a: "Kolayca kaydedip günün akışına ekleyebilirsin." },
+      { q: "ORTAK AN & İZ: Bu durağın bugünkü hâline bırakacağın tek satırlık zaman notunu Defter'e bırak.", a: "Şehrin güncel hafızasına senin imzanla eklenir." }
+    ]
+  },
+  {
+    category: "POP",
+    name: "ZIPIR",
+    focus: "RİTİM & ŞEHİR HAVASI",
+    img: "zipir.png",
+    silImg: "zipir_siluet.png",
+    color: "#D946EF",
+    accent: "#FFE600",
+    icon: "⭐",
+    voiceLines: [
+      "Hop, geldik! Rayların temposu tuttu mu durakta bile sahne kurulur, kimse sıkılmasın!",
+      "Bir elde çay, diğer elde ritim — şu vagonun enerjisini iki saniyede yukarı çekerim!",
+      "Sessiz durmak bana göre değil; selam ver, göz kırp, devam et, hayat zaten hızlı akıyor!",
+      "Gevrek çıtırtısı bile bu şehirde ayrı bir nakarat, duyamayana bir daha çalalım!",
+      "Tek kişilik şov kesmez tabii; beş kafadarım daha farklı durak ve vagonlarda sahneyi kızıştırıyor!",
+      "Kulaklıktan taşan baslarla tramvay rayları aynı anda vuruyorsa gün boşa gitmemiş demektir!",
+      "Şehrin en parlayan anı tam şu an, gözünü kırparsan kaçırırsın, benden söylemesi!",
+      "Modun düşükse dert etme, iki durak sonra ritmi buluruz — ben hep buradayım!",
+      "Her köşede ayrı bir hikâye dönüyor, ben de tam ortasında el sallıyorum!",
+      "Beni yakaladın ama arka tarafta beş renkli karakter daha var, gözün açık olsun!"
+    ],
+    trivia: [
+      { q: "Zeki Müren'in İzmir Fuarı sahne enerjisi bugün bu metro durağına inse ilk ne derdi?", a: "'Bu tünelde spot ışığı yok ama kalpler parlıyor!'" },
+      { q: "İzmir'de vapurda gevrek ve çay eşliğinde yapılan molanın en ikonik anı hangisidir?", a: "Körfez rüzgârına karşı ilk yudum anı!" },
+      { q: "İzmir Enternasyonal Fuarı'nın geleneksel olarak ev sahipliği yaptığı ikonik park hangisidir?", a: "Kültürpark." },
+      { q: "İzmir mutfağında 'kumru' sandviçinin geleneksel ekmeğine rengini ve dokusunu veren malzeme nedir?", a: "Nohut mayası ve bol susam." },
+      { q: "İzmir'de simide 'gevrek', çekirdeğe 'çiğdem' denmesi şehrin hangi kültürel özelliğini yansıtır?", a: "Kendine özgü yerel kent ağzı ve gündelik yaşam kültürünü." },
+      { q: "Sezen Aksu'nun büyüdüğü ve şarkılarına ilham veren İzmir semti hangisidir?", a: "Üçkuyular / Göztepe çevresi." },
+      { q: "İzmir'in sevilen rock gruplarından Vega ve Model gibi isimlerin beslendiği sahne kültürü hangi semtte yoğunlaşmıştır?", a: "Alsancak ve Bornova canlı müzik sahneleri." },
+      { q: "Sabahın erken saatlerinde fırından çıkan boyozun yanında İzmir'de en klasik eşlikçi nedir?", a: "Fırınlanmış yumurta ve demli çay." },
+      { q: "İzmir Körfezi'nde nostaljik gezi turları da yapan emektar vapurlardan birinin adı nedir?", a: "Bergama Vapuru." },
+      { q: "Kordon'da gün batımında çimleri doldurma/oturma ritüelinin en vazgeçilmez iki eşlikçisi nedir?", a: "Çiğdem ve sohbet." }
+    ],
+    env: [
+      { q: "ÇEVREYE BAK: Kulaklığını 10 saniyeliğine çıkar ve istasyonun ayak sesi, anons ve ray ritmini dinle.", a: "Her istasyonun kendine özgü bir şehir ritmi vardır." },
+      { q: "ÇEVREYE BAK: Çevrendeki en enerjik yürüyen veya gülümseyen yolcuyu fark et ve modunu yükselt.", a: "Pozitif beden dili kalabalıkta bile hızla yayılır." },
+      { q: "ÇEVREYE BAK: Kapı açılma-kapanma uyarısı ile adım sesleri arasında kendine gizli bir müzik ritmi kur.", a: "Gündelik şehir sesleri doğal bir perküsyon oluşturur." },
+      { q: "ÇEVREYE BAK: Etrafındaki vitrin, afiş veya ekranlarda gözüne çarpan en iddialı kelimeyi seç.", a: "Şehir afişleri anlık ruh halini yakalayan sloganlarla doludur." },
+      { q: "ÇEVREYE BAK: Vagonda veya durakta insanların en çok hangi yöne baktığını gözlemle.", a: "Ortak odak noktası mekânın enerjisini belirler." },
+      { q: "ÇEVREYE BAK: Çevrendeki bir ayakkabı, çanta veya aksesuar detayından 80'ler/90'lar havası yakala.", a: "Retro detaylar sokak modasında her zaman geri döner." },
+      { q: "ÇEVREYE BAK: Camdan dışarı akıp giden şehir ışıklarını bir klip sahnesi gibi izle.", a: "Hareket halindeki şehir görüntüsü anlık sinematik etki yaratır." },
+      { q: "ÇEVREYE BAK: Durakta bekleyenlerin bekleme stillerine bak; kim sabırsız, kim tamamen keyfinde?", a: "Bekleme biçimleri şehrin temposunu ele verir." },
+      { q: "ÇEVREYE BAK: Çevrende sıcak bir içecek ya da gevrek paketi taşıyan birini görürsen günün saatini tahmin et.", a: "Sokak lezzetleri İzmir'in biyolojik saatidir." },
+      { q: "ÇEVREYE BAK: Bugün kendi kıyafetindeki veya eşyandaki en 'sahne ışığı' detayı bul.", a: "Küçük bir detay bile günlük enerjiyi değiştirir." }
+    ],
+    social: [
+      { q: "ORTAK AN & İZ: Bu durağın şu anki temposunu tek bir satırla yakalasan ne yazardın? Durak Defteri'ne bırak.", a: "Defter'de hem ritim modunu işaretleyip hem kısa notunu bırakabilirsin." },
+      { q: "ORTAK AN & İZ: Şu an kulağında çalan veya kafanda dönen şarkıyla bu durağın havası uyuştu mu? Defter'e yaz.", a: "Günün ritim izini kısa bir notla Durak Defteri'ne ekle." },
+      { q: "ORTAK AN & İZ: Peron kalabalığı içinde en dikkat çekici enerji kıvılcımı nereden geliyor? Notunu bırak.", a: "Kendi gözlemini Defter'e yazarak bu ana bir iz bırak." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta yakaladığın en neşeli veya canlı anı Durak Defteri'ne kaydet.", a: "Defter'i açıp kısa bir yolculuk notu bırakabilirsin." },
+      { q: "ORTAK AN & İZ: Vagon kapısı açıldığında içeri giren ilk rüzgâr ve ses nasıl bir tempo verdi? Defter'e yaz.", a: "Anlık şehir havasını kelimelere döküp Defter'e ekle." },
+      { q: "ORTAK AN & İZ: Bu durakta günün hangi enerjisi baskın: acele mi, keyif mi, merak mı? Notunu bırak.", a: "Notunu bırakarak bu durağın o anki ruhunu kaydet." },
+      { q: "ORTAK AN & İZ: Bugün bu hatta kendi modunu iki kelimede özetlesen ne olurdu? Durak Defteri'ne ekle.", a: "Kısa notun Durak Defteri'nde son izler arasında yer alır." },
+      { q: "ORTAK AN & İZ: Duraktaki hareketliliğe bakınca aklına gelen ilk şehir sahnesini Defter'e yaz.", a: "Kendi kelimelerinle bir durak izi bırak." },
+      { q: "ORTAK AN & İZ: Bugün yolculuğunun en parlayan anını tek cümlede topla ve Durak Defteri'ne bırak.", a: "Defter'den hemen kaydedip hattın akışına katabilirsin." },
+      { q: "ORTAK AN & İZ: Bu duraktan geçerken geride bırakmak istediğin kısa bir selam notunu Defter'e yaz.", a: "Defter'e bırakacağın not diğer yolculara gülümseme bırakır." }
     ]
   },
   {
@@ -482,52 +485,52 @@ const CHARS = [
     accent: "#FF2A55",
     icon: "⚡",
     voiceLines: [
-      "Harika gidiyorsun! Omuzlari biraz geride tut, nefesini ac; tempoyu yakaladik mi kimse tutamaz!",
-      "Sahil boyunca bir durak erken inmek gozunu korkutmasin, ben buradan seninle birlikte yuruyorum!",
-      "Kendinle tatli bir yarisa ne dersin? Bugunku ilk adimi attin, devami cok daha keyifli gelecek!",
-      "Tempo dedigin illa kosmak degil dostum; dogru ritmi buldugun an gunun kontrolu sende demektir.",
-      "Ilk tempoyu birlikte yakaladik; diger bes yol arkadasim da hattin farkli noktalarinda sana destek veriyor!",
-      "Biraz yorulduysan hic mesele degil, derin bir nefes al ve kaldigin yerden saglam devam et!",
-      "Kordon ruzgari arkandan eserken adim sayaci da yuzunu guldurur — hadi, bozma su ivmeyi!",
-      "Yaninda kim varsa ona da moral ver; iyi enerji bulasicidir, ozellikle bu hatta!",
-      "Her kucuk hareket gunun agirligini hafifletir; su an yaptigin en iyi sey devam etmek.",
-      "Benim ritmim hazir, senin de enerjin tamamsa diger bes izi toplamak cocuk oyuncagi!"
+      "Harika gidiyorsun! Omuzları biraz geride tut, nefesini aç; tempoyu yakaladık mı kimse tutamaz!",
+      "Sahil boyunca bir durak erken inmek gözünü korkutmasın, ben buradan seninle birlikte yürüyorum!",
+      "Kendinle tatlı bir yarışa ne dersin? Bugünkü ilk adımı attın, devamı çok daha keyifli gelecek!",
+      "Tempo dediğin illa koşmak değil dostum; doğru ritmi bulduğun an günün kontrolü sende demektir.",
+      "İlk tempoyu birlikte yakaladık; diğer beş yol arkadaşım da hattın farklı noktalarında sana destek veriyor!",
+      "Biraz yorulduysan hiç mesele değil, derin bir nefes al ve kaldığın yerden sağlam devam et!",
+      "Kordon rüzgârı arkandan eserken adım sayacı da yüzünü güldürür — hadi, bozma şu ivmeyi!",
+      "Yanında kim varsa ona da moral ver; iyi enerji bulaşıcıdır, özellikle bu hatta!",
+      "Her küçük hareket günün ağırlığını hafifletir; şu an yaptığın en iyi şey devam etmek.",
+      "Benim ritmim hazır, senin de enerjin tamamsa diğer beş izi toplamak çocuk oyuncağı!"
     ],
     trivia: [
-      { q: "Kordon boyunca sabah kosusu ve bisiklet surusunu essiz kilan dogal avantaj nedir?", a: "Kesintisiz duz kiyi hatti ve deniz esintisi." },
-      { q: "Vapur-tramvay aktarmasinda gunde ortalama 10 dakika yurumek haftada kac dakikalik aktif hareket saglar?", a: "Haftada 70 dakikalik ekstra sehir ici kardiyo!" },
-      { q: "Izmir'de sahil hatti boyunca yaygin olarak kullanilan akilli bisiklet paylasim sisteminin adi nedir?", a: "BISIM" },
-      { q: "Izmir Korfezi kiyisinda kesintisiz uzanan bisiklet yolu projesi hangi Avrupa bisiklet agiyla baglantilidir?", a: "EuroVelo 8 (Akdeniz Rotasi)" },
-      { q: "Izmir'in iki koklu spor kulubu olan Karsiyaka ve Goztepe'nin rekabeti Turk spor tarihinde ne olarak anilir?", a: "Izmir Derbisi" },
-      { q: "Alsancak'ta yenilenerek modern bir stadyuma donusturulen tarihi futbol mabedinin adi nedir?", a: "Alsancak Mustafa Denizli Stadyumu" },
-      { q: "Izmir'de her yil duzenlenen ve binlerce kosucuyu sahil hattinda bulusturan uluslararasi kosu etkinligi hangisidir?", a: "MaratonIzmir" },
-      { q: "Inciralti Kent Ormani'nin sehir ici spor yapanlar icin en buyuk avantaji nedir?", a: "Trafikten arindirilmis toprak/golgeli parkurlar ve deniz havasi" },
-      { q: "1971 yilinda Izmir'de duzenlenen buyuk uluslararasi cok bransli spor organizasyonu hangisidir?", a: "Akdeniz Oyunlari (Halkapinar Spor Salonu ve Ataturk Stadyumu)" },
-      { q: "Tempolu yuruyuste omuzlari geride tutmak ve derin diyafram nefesi almak neyi dogrudan iyilestirir?", a: "Oksijen alimini ve omurga durusunu" }
+      { q: "Kordon boyunca sabah koşusu ve bisiklet sürüşünü eşsiz kılan doğal avantaj nedir?", a: "Kesintisiz düz kıyı hattı ve deniz esintisi." },
+      { q: "Vapur-tramvay aktarmasında günde ortalama 10 dakika yürümek haftada kaç dakikalık aktif hareket sağlar?", a: "Haftada 70 dakikalık ekstra şehir içi kardiyo!" },
+      { q: "İzmir'de sahil hattı boyunca yaygın olarak kullanılan akıllı bisiklet paylaşım sisteminin adı nedir?", a: "BİSİM." },
+      { q: "İzmir Körfezi kıyısında kesintisiz uzanan bisiklet yolu projesi hangi Avrupa bisiklet ağıyla bağlantılıdır?", a: "EuroVelo 8 (Akdeniz Rotası)." },
+      { q: "İzmir'in iki köklü spor kulübü olan Karşıyaka ve Göztepe'nin rekabeti Türk spor tarihinde ne olarak anılır?", a: "İzmir Derbisi." },
+      { q: "Alsancak'ta yenilenerek modern bir stadyuma dönüştürülen tarihi futbol mabedinin adı nedir?", a: "Alsancak Mustafa Denizli Stadyumu." },
+      { q: "İzmir'de her yıl düzenlenen ve binlerce koşucuyu sahil hattında buluşturan uluslararası koşu etkinliği hangisidir?", a: "Maratonİzmir." },
+      { q: "İnciraltı Kent Ormanı'nın şehir içi spor yapanlar için en büyük avantajı nedir?", a: "Trafikten arındırılmış toprak/gölgeli parkurlar ve deniz havası." },
+      { q: "1971 yılında İzmir'de düzenlenen büyük uluslararası çok branşlı spor organizasyonu hangisidir?", a: "Akdeniz Oyunları (Halkapınar Spor Salonu ve Atatürk Stadyumu)." },
+      { q: "Tempolu yürüyüşte omuzları geride tutmak ve derin diyafram nefesi almak neyi doğrudan iyileştirir?", a: "Oksijen alımını ve omurga duruşunu." }
     ],
     env: [
-      { q: "CEVREYE BAK: Peronda beklerken omuzlarini geriye al, derin nefes cek ve durusunu duzelt!", a: "Kisa durak esnemesi yolculuk yorgunlugunu alir." },
-      { q: "CEVREYE BAK: Ayak tabanlarinin yere nasil bastigini fark et; agirligini iki ayagina esit dagit.", a: "Dengeli durus uzun bekleyislerde bel yukunu azaltir." },
-      { q: "CEVREYE BAK: Cevrendeki bisiklet yolunu, yaya gecidini ve acik yuruyus koridorunu gozunle takip et.", a: "Aktif ulasim hatlarini fark etmek sehri daha yurune bilir kilar." },
-      { q: "CEVREYE BAK: Gozlerini ekrandan 10 saniye uzaklastirip en uzaktaki sabit bir noktaya odakla.", a: "Uzaga odaklanmak goz kaslarini dinlendirir." },
-      { q: "CEVREYE BAK: Cantani tek omuzda tasiyorsan diger omzuna al ve boynunu yavasca iki yana esnet.", a: "Kucuk denge degisiklikleri gunluk kas gerginligini onler." },
-      { q: "CEVREYE BAK: Istasyon merdivenleri ile yuruyen merdiven arasindaki mesafeye bak; hangisi su an daha akici?", a: "Hareketli secenekler hem zaman hem enerji kazandirir." },
-      { q: "CEVREYE BAK: 4 saniye burundan nefes al, 4 saniye tut, 4 saniyede ver; kalp ritmini sakinlestir.", a: "Kutu nefesi kalabalik ulasim stresini hizla dusurur." },
-      { q: "CEVREYE BAK: Cevrendeki en hizli hareket eden nesneyi (tramvay, bisiklet, marti) gozunle takip et.", a: "Dinamik takip gorsel refleksi canli tutar." },
-      { q: "CEVREYE BAK: Inecegin duraktan bir durak once inip yurumeye uygun guvenli kaldirim hattini kontrol et.", a: "Kisa yuruyus molalari gun ici adim hedefini kolaylastirir." },
-      { q: "CEVREYE BAK: Parmak uclarinda hafifce yukselip inerek baldir kaslarini 5 saniye calistir.", a: "Ayakta beklerken yapilan mini hareket kan dolasimini hizlandirir." }
+      { q: "ÇEVREYE BAK: Peronda beklerken omuzlarını geriye al, derin nefes çek ve duruşunu düzelt!", a: "Kısa durak esnemesi yolculuk yorgunluğunu alır." },
+      { q: "ÇEVREYE BAK: Ayak tabanlarının yere nasıl bastığını fark et; ağırlığını iki ayağına eşit dağıt.", a: "Dengeli duruş uzun bekleyişlerde bel yükünü azaltır." },
+      { q: "ÇEVREYE BAK: Çevrendeki bisiklet yolunu, yaya geçidini ve açık yürüyüş koridorunu gözünle takip et.", a: "Aktif ulaşım hatlarını fark etmek şehri daha yürünebilir kılar." },
+      { q: "ÇEVREYE BAK: Gözlerini ekrandan 10 saniye uzaklaştırıp en uzaktaki sabit bir noktaya odakla.", a: "Uzaga odaklanmak göz kaslarını dinlendirir." },
+      { q: "ÇEVREYE BAK: Çantanı tek omuzda taşıyorsan diğer omzuna al ve boynunu yavaşça iki yana esnet.", a: "Küçük denge değişiklikleri günlük kas gerginliğini önler." },
+      { q: "ÇEVREYE BAK: İstasyon merdivenleri ile yürüyen merdiven arasındaki mesafeye bak; hangisi şu an daha akıcı?", a: "Hareketli seçenekler hem zaman hem enerji kazandırır." },
+      { q: "ÇEVREYE BAK: 4 saniye burundan nefes al, 4 saniye tut, 4 saniyede ver; kalp ritmini sakinleştir.", a: "Kutu nefesi kalabalık ulaşım stresini hızla düşürür." },
+      { q: "ÇEVREYE BAK: Çevrendeki en hızlı hareket eden nesneyi (tramvay, bisiklet, martı) gözünle takip et.", a: "Dinamik takip görsel refleksi canlı tutar." },
+      { q: "ÇEVREYE BAK: İneceğin duraktan bir durak önce inip yürümeye uygun güvenli kaldırım hattını kontrol et.", a: "Kısa yürüyüş molaları gün içi adım hedefini kolaylaştırır." },
+      { q: "ÇEVREYE BAK: Parmak uçlarında hafifçe yükselip inerek baldır kaslarını 5 saniye çalıştır.", a: "Ayakta beklerken yapılan mini hareket kan dolaşımını hızlandırır." }
     ],
     social: [
-      { q: "DURAK IZI: Bugunku hareket veya yuruyus tempone gore kisa bir gunluk not birak.", a: "Durak Defteri'nde kendi adim ve tempo notunu kaydedebilirsin." },
-      { q: "DURAK IZI: Bu duraga gelene kadar gunun temposu seni nasil etkiledi?", a: "Kisa bir notla bu anin izini Defter'e birak." },
-      { q: "DURAK IZI: Bugun bir durak erken inmek veya biraz yurumek icin nasil bir enerji var?", a: "Kendi rota/tempo kararini Durak Defteri'ne yaz." },
-      { q: "DURAK IZI: Derin bir nefes aldiktan sonra bu durakta hissettigin ilk sey ne oldu?", a: "Sade ve net bir not birakmak icin Defter'i ac." },
-      { q: "DURAK IZI: Bugunku hareket ritmini tek bir ifadeyle anlatirsan ne derdin?", a: "Durak Defteri'ne birakacagin kisa not gunun kaydi olur." },
-      { q: "DURAK IZI: Durakta beklerken yakaladigin o kucuk hareket ya da denge anini yaz.", a: "Kendi kelimelerinle bir durak izi birak." },
-      { q: "DURAK IZI: Bugun enerjini en cok tazeleyen an neydi?", a: "Defter'e kisa bir not duserek bu anı sabitle." },
-      { q: "DURAK IZI: Bu duraktan sonra yola devam ederken kendine birakacagin kisa motivasyon notu ne?", a: "Durak Defteri'nden hemen kaydedebilirsin." },
-      { q: "DURAK IZI: Bugun adimlarinla birlikte aklinin da acildigi o kisa ani kaydet.", a: "Kisa bir cumleyle Defter'e ekle." },
-      { q: "DURAK IZI: Bu durakta birakacagin tek satirlik hareket/enerji notunu yaz.", a: "Defter'deki son izler arasinda gorunur." }
+      { q: "ORTAK AN & İZ: Bugünkü hareket veya yürüyüş tempone göre kısa bir günlük not bırak ve Defter'e yaz.", a: "Durak Defteri'nde kendi adım ve tempo notunu kaydedebilirsin." },
+      { q: "ORTAK AN & İZ: Bu durağa gelene kadar günün temposu seni nasıl etkiledi? Kısa bir iz bırak.", a: "Kısa bir notla bu anın izini Defter'e ekleyebilirsin." },
+      { q: "ORTAK AN & İZ: Bugün bir durak erken inmek veya biraz yürümek için nasıl bir enerji var? Defter'e not düş.", a: "Kendi rota/tempo kararını Durak Defteri'ne yaz." },
+      { q: "ORTAK AN & İZ: Derin bir nefes aldıktan sonra bu durakta hissettiğin ilk şeyi Durak Defteri'ne kaydet.", a: "Sade ve net bir not bırakmak için Defter'i aç." },
+      { q: "ORTAK AN & İZ: Bugünkü hareket ritmini tek bir ifadeyle anlatsan ne derdin? Defter'e yaz.", a: "Durak Defteri'ne bırakacağın kısa not günün kaydı olur." },
+      { q: "ORTAK AN & İZ: Durakta beklerken yakaladığın o küçük hareket veya denge anını Durak Defteri'ne bırak.", a: "Kendi kelimelerinle bir durak izi oluştur." },
+      { q: "ORTAK AN & İZ: Bugün enerjini en çok tazeleyen anı tek cümleyle Defter'e sabitle.", a: "Gün içinde yakaladığın küçük enerji artışlarını not edebilirsin." },
+      { q: "ORTAK AN & İZ: Bu duraktan sonra yola devam ederken kendine bırakacağın kısa motivasyon notunu yaz.", a: "Durak Defteri'nden hemen kaydedebilirsin." },
+      { q: "ORTAK AN & İZ: Bugün adımlarınla birlikte aklının da açıldığı o kısa anı Durak Defteri'ne ekle.", a: "Kısa bir cümleyle yolculuk defterine kat." },
+      { q: "ORTAK AN & İZ: Bu durakta bırakacağın tek satırlık hareket/enerji notunu Durak Defteri'ne yaz.", a: "Defter'deki son izler arasında görünür olur." }
     ]
   }
 ];
@@ -770,7 +773,7 @@ function getDistanceMeters(lat1, lon1, lat2, lon2) {
 function detectNearestPlace() {
   if (!navigator.geolocation) {
     locationPermissionDenied = true;
-    locationStatus = "KONUMA ERISILEMEDI";
+    locationStatus = "KONUMA ERİŞİLEMEDİ";
     return;
   }
 
@@ -795,7 +798,7 @@ function detectNearestPlace() {
     },
     () => {
       locationPermissionDenied = true;
-      locationStatus = "KONUMA ERISILEMEDI";
+      locationStatus = "KONUMA ERİŞİLEMEDİ";
     },
     { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
   );
@@ -863,11 +866,11 @@ function processQrFrameFromCamera() {
         lastQrRaw = code.data;
         qrScanCooldown = 45;
         scanCharacter(charIdx);
-        showToast(CHARS[charIdx].name + " QR kodu okundu ve kesfedildi!");
+        showToast(CHARS[charIdx].name + " QR kodu okundu ve keşfedildi!");
       } else if (code.data !== lastQrRaw) {
         lastQrRaw = code.data;
         qrScanCooldown = 30;
-        showToast("Karakter QR kodu algilanamadi");
+        showToast("Karakter QR kodu algılanamadı");
       }
     }
   } catch (e) {}
@@ -883,7 +886,7 @@ function openCameraScanner() {
       capture.elt.play().catch(() => {});
     }
   } catch (e) {}
-  showToast("Karakter altindaki QR kodu cerceveye tut");
+  showToast("Karakter altındaki QR kodu çerçeveye tut");
 }
 
 function scanCharacter(index) {
@@ -905,7 +908,7 @@ function scanCharacter(index) {
 
   if (!firstScanHintShown && !wasAlreadyFound) {
     firstScanHintShown = true;
-    showToast("Izmir hattinda 6 yolcu izi var: 1'ini buldun, 5'i gizli!");
+    showToast("İzmir hattında 6 yolcu izi var: 1'ini buldun, 5'i gizli!");
   }
 }
 
@@ -946,7 +949,7 @@ function savePassengerNote() {
   let cleanAuthor = noteAuthorInput.trim() || "Yolcu";
   let cleanBody = noteBodyInput.trim();
   if (!cleanBody) {
-    showToast("Lutfen once bir not yaz!");
+    showToast("Lütfen önce bir not yaz!");
     return;
   }
 
@@ -966,7 +969,7 @@ function savePassengerNote() {
 
   noteBodyInput = "";
   closeNoteComposer();
-  showToast(cloudSyncEnabled ? "Notun canli deftere kaydedildi!" : "Notun Durak Defteri'ne eklendi!");
+  showToast(cloudSyncEnabled ? "Notun canlı deftere kaydedildi!" : "Notun Durak Defteri'ne eklendi!");
 }
 
 function setup() {
@@ -1163,7 +1166,7 @@ function drawTopBar() {
   circle(30, 32, 10);
 
   drawLeftText(
-    "IZMIR METRO · " + locationStatus,
+    "İZMİR METRO · " + locationStatus,
     43,
     23,
     320,
@@ -1179,9 +1182,9 @@ function drawScanStatusBar() {
   drawPosterBox(14, 56, 244, 34, THEME.metroSilver, 9, 3);
 
   let statusLabel = isScanningMode
-    ? "QR KAMERA ACIK"
+    ? "QR KAMERA AÇIK"
     : activeChar === null
-    ? "QR BEKLENIYOR"
+    ? "QR BEKLENİYOR"
     : CHARS[activeChar].icon + " " + CHARS[activeChar].name + " · " + CHARS[activeChar].category;
   let statusColor = isScanningMode
     ? THEME.orange
@@ -1221,7 +1224,7 @@ function drawCameraScannerOverlay() {
 
   drawPosterBox(20, y, 350, 330, THEME.paper, 16, 5);
 
-  let camBadge = camReady ? "QR KAMERA AKTIF" : "KAMERA IZNI BEKLENIYOR";
+  let camBadge = camReady ? "QR KAMERA AKTİF" : "KAMERA İZNİ BEKLENİYOR";
   fill(camReady ? THEME.mint : THEME.yellow);
   stroke(THEME.ink);
   strokeWeight(2);
@@ -1241,7 +1244,7 @@ function drawCameraScannerOverlay() {
   line(vx2, vy2, vx2 - 22, vy2);
 
   drawCenteredText(
-    "KARAKTER QR'INI CERCEVEYE TUT",
+    "KARAKTER QR'INI ÇERÇEVEYE TUT",
     36,
     y + 84,
     318,
@@ -1253,7 +1256,7 @@ function drawCameraScannerOverlay() {
   );
 
   drawCenteredText(
-    "Karakter altindaki QR okundugunda\nilgili karakter otomatik kesfedilir.",
+    "Karakter altındaki QR okunduğunda\nilgili karakter otomatik keşfedilir.",
     36,
     y + 122,
     318,
@@ -1269,7 +1272,7 @@ function drawCameraScannerOverlay() {
   strokeWeight(2.5);
   rect(54, y + 216, 282, 42, 10);
   drawCenteredText(
-    "📷 QR SIMULE ET (TEST)",
+    "📷 QR SİMÜLE ET (TEST)",
     54,
     y + 216,
     282,
@@ -1305,7 +1308,7 @@ function drawScanPromptCard() {
   line(352, y + 253, 324, y + 253);
 
   drawCenteredText(
-    "QR TARA - KARAKTERI KESFET",
+    "QR TARA - KARAKTERİ KEŞFET",
     36,
     y + 52,
     318,
@@ -1317,7 +1320,7 @@ function drawScanPromptCard() {
   );
 
   drawCenteredText(
-    "Ust sagdaki 'QR TARA' ile kamerayi ac ve\nkarakter altindaki QR'i okutarak karakteri ac.",
+    "Üst sağdaki 'QR TARA' ile kamerayı aç ve\nkarakter altındaki QR'ı okutarak karakteri aç.",
     36,
     y + 102,
     318,
@@ -1330,7 +1333,7 @@ function drawScanPromptCard() {
 
   drawPosterBox(75, y + 176, 240, 34, THEME.metroSilver, 8, 2);
   drawCenteredText(
-    "QR OKUMAK ICIN 'QR TARA'YA BAS",
+    "QR OKUMAK İÇİN 'QR TARA'YA BAS",
     75,
     y + 176,
     240,
@@ -1351,7 +1354,7 @@ function drawARScene() {
 
   drawPosterBox(0, 0, 362, 344, THEME.paper, 16, 4);
 
-  // Sol karakter penceresi: hareketli beyaz cam yansimasi kaldirildi, statik zemin bembeyaz
+  // Sol karakter penceresi: hareketli beyaz cam yansıması kaldırıldı, statik zemin bembeyaz
   let winX = 12;
   let winY = 14;
   let winW = 176;
@@ -1401,7 +1404,7 @@ function drawARScene() {
     );
   }
 
-  // Sag panel: karakter bilgisi ve altta kutucuksuz 6'li siluet / renkli karakter sirasi
+  // Sağ panel: karakter bilgisi ve altta kutucuksuz 6'lı silüet / renkli karakter sırası
   fill(THEME.metroSilver);
   stroke(THEME.ink);
   strokeWeight(2.5);
@@ -1459,9 +1462,9 @@ function drawARScene() {
     14
   );
 
-  // Kutucuksuz, proporsiyonlu 6 karakter sirasi (kesfedilmemisse siluet, kesfedilmisse renkli PNG)
-  let rowStartX = 204;
-  let rowW = 138;
+  // Kutucuksuz, proporsiyonlu 6 karakter sırası (Vera -> Halid -> Kerem -> Osman -> Zıpır -> Canberk)
+  let rowStartX = 202;
+  let rowW = 142;
   let slotStep = rowW / 6;
   let slotBottomY = 296;
   let maxCharH = 44;
@@ -1527,7 +1530,7 @@ function drawARScene() {
 
   let foundCount = discovered.filter(Boolean).length;
   drawLeftText(
-    "Hat Izi: " + foundCount + "/6 kesfedildi",
+    "Hat İzi: " + foundCount + "/6 keşfedildi",
     206,
     302,
     134,
@@ -1550,10 +1553,10 @@ function drawSpeechCard() {
 
   let modeTitle =
     currentMode === "trivia"
-      ? "IZMIR TRIVIA"
+      ? "İZMİR TRİVİA"
       : currentMode === "env"
-      ? "CEVRE GOZLEMI"
-      : "DURAK DEFTERI AKISI";
+      ? "ÇEVRE GÖZLEMİ"
+      : "DURAK DEFTERİ AKIŞI";
 
   drawLeftText(
     modeTitle,
@@ -1571,7 +1574,7 @@ function drawSpeechCard() {
   stroke(THEME.ink);
   strokeWeight(2);
   rect(284, 474, 78, 26, 6);
-  drawCenteredText("🎲 YENI", 284, 474, 78, 26, THEME.bodyFont, 10.5, BOLD, THEME.ink);
+  drawCenteredText("🎲 YENİ", 284, 474, 78, 26, THEME.bodyFont, 10.5, BOLD, THEME.ink);
 
   drawLeftText(
     item.q,
@@ -1610,7 +1613,7 @@ function drawSpeechCard() {
   strokeWeight(2.5);
   rect(26, 624, 336, 42, 8);
   drawCenteredText(
-    showAnswer ? "CEVABI GIZLE" : "CEVABI / DETAYI GOR",
+    showAnswer ? "CEVABI GİZLE" : "CEVABI / DETAYI GÖR",
     26,
     624,
     336,
@@ -1627,7 +1630,7 @@ function drawBottomNav() {
 
   let btns = [
     {
-      label: "👁️ CEVRE",
+      label: "👁️ ÇEVRE",
       mode: "env",
       col: THEME.metroSilver,
       activeCol: charColor || THEME.mint,
@@ -1643,7 +1646,7 @@ function drawBottomNav() {
       activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
     },
     {
-      label: "⚡ TRIVIA",
+      label: "⚡ TRİVİA",
       mode: "trivia",
       col: THEME.metroSilver,
       activeCol: charColor || THEME.metroBlue,
@@ -1688,7 +1691,7 @@ function drawStationDrawer() {
 
   drawPosterBox(14, 150, 362, 540, THEME.paper, 16, 5);
 
-  drawLeftText("DURAK DEFTERI & MODLAR", 28, 168, 290, 26, THEME.displayFont, 20, NORMAL, THEME.ink);
+  drawLeftText("DURAK DEFTERİ & MODLAR", 28, 168, 290, 26, THEME.displayFont, 20, NORMAL, THEME.ink);
 
   fill(THEME.metroRed);
   stroke(THEME.ink);
@@ -1697,7 +1700,7 @@ function drawStationDrawer() {
   drawCenteredText("✕", 328, 164, 34, 30, THEME.bodyFont, 13, BOLD, THEME.paper);
 
   let voteHint = sessionModVoted
-    ? "Bu taramada '" + votedModKey.toUpperCase() + "' modunu sectin (1 hak kullanildi)"
+    ? "Bu taramada '" + votedModKey.toUpperCase() + "' modunu seçtin (1 hak kullanıldı)"
     : "Bu taramada tek bir moda dokun (+1):";
   drawLeftText(voteHint, 28, 200, 334, 18, THEME.bodyFont, 10.5, BOLD, THEME.mutedInk);
 
@@ -1737,13 +1740,13 @@ function drawStationDrawer() {
   }
 
   if (isWritingNote) {
-    drawLeftText("Ismin:", 28, 296, 334, 16, THEME.bodyFont, 10.5, BOLD, THEME.ink);
+    drawLeftText("İsmin:", 28, 296, 334, 16, THEME.bodyFont, 10.5, BOLD, THEME.ink);
     fill(activeInputField === "name" ? "#F3F4F6" : THEME.metroSilver);
     stroke(THEME.ink);
     strokeWeight(activeInputField === "name" ? 2.5 : 2);
     rect(28, 314, 334, 30, 8);
     let cursorName = activeInputField === "name" && frameCount % 50 < 25 ? "|" : "";
-    let displayAuthor = noteAuthorInput || "Ismini gir...";
+    let displayAuthor = noteAuthorInput || "İsmini gir...";
     drawLeftText(
       displayAuthor + cursorName,
       36,
@@ -1786,9 +1789,9 @@ function drawStationDrawer() {
     stroke(THEME.ink);
     strokeWeight(2.5);
     rect(260, 440, 102, 38, 9);
-    drawCenteredText("VAZGEC", 260, 440, 102, 38, THEME.bodyFont, 10.5, BOLD, THEME.ink);
+    drawCenteredText("VAZGEÇ", 260, 440, 102, 38, THEME.bodyFont, 10.5, BOLD, THEME.ink);
 
-    drawLeftText("Son Yolcu Izleri:", 28, 488, 334, 18, THEME.bodyFont, 10.5, BOLD, THEME.ink);
+    drawLeftText("Son Yolcu İzleri:", 28, 488, 334, 18, THEME.bodyFont, 10.5, BOLD, THEME.ink);
     let n = notes[0];
     fill(THEME.metroSilver);
     stroke(THEME.ink);
@@ -1797,7 +1800,7 @@ function drawStationDrawer() {
     drawLeftText(n.place + " - " + n.time, 38, 514, 314, 14, THEME.bodyFont, 9, BOLD, THEME.mutedInk);
     drawLeftText(n.text, 38, 529, 314, 28, THEME.bodyFont, 10, NORMAL, THEME.ink, 13);
   } else {
-    drawLeftText("Son Yolcu Izleri:", 28, 296, 334, 20, THEME.bodyFont, 11.5, BOLD, THEME.ink);
+    drawLeftText("Son Yolcu İzleri:", 28, 296, 334, 20, THEME.bodyFont, 11.5, BOLD, THEME.ink);
 
     let visibleNotes = notes.slice(0, 3);
     for (let i = 0; i < visibleNotes.length; i++) {
@@ -1818,7 +1821,7 @@ function drawStationDrawer() {
   strokeWeight(2.5);
   rect(28, 628, 334, 42, 10);
   drawCenteredText(
-    isWritingNote ? "✎ ISIM & NOT YAZILIYOR..." : "+ YENI YOLCU NOTU BIRAK",
+    isWritingNote ? "✎ İSİM & NOT YAZILIYOR..." : "+ YENİ YOLCU NOTU BIRAK",
     28,
     628,
     334,
@@ -1855,7 +1858,7 @@ function mousePressed() {
 
       if (mx > bx && mx < bx + colW && my > by && my < by + rowH) {
         if (sessionModVoted) {
-          showToast("Bu taramada mod secim hakkini zaten kullandın!");
+          showToast("Bu taramada mod seçim hakkını zaten kullandın!");
           return;
         }
         MOD_OPTIONS[i].count++;
