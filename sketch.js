@@ -1,7 +1,5 @@
 // Magic Carpet Ride - Izmir WebAR Uygulama (p5.js) - Izmir Metro Edition
 
-// İsteğe bağlı: Canlı sitedeki tüm kullanıcıların yorumları ortak görmesi için
-// Firebase Realtime Database URL'nizi buraya girin (ör. "https://proje-adi-default-rtdb.firebaseio.com")
 const FIREBASE_CONFIG = {
   databaseURL: ""
 };
@@ -17,6 +15,11 @@ let offsetY = 0;
 
 let capture;
 let camReady = false;
+let qrCanvas;
+let qrCtx;
+let qrScanCooldown = 0;
+let lastQrRaw = "";
+
 let charImages = [];
 let charImageLoaded = [false, false, false, false, false, false];
 
@@ -43,16 +46,99 @@ let noteAuthorInput = "";
 let noteBodyInput = "";
 let hiddenDomInput;
 
-let locationStatus = "Konum araniyor...";
-let manualPlaceIndex = 0;
+let locationStatus = "KONUM ARANIYOR...";
+let locationPermissionDenied = false;
 
 const STORAGE_KEY = "magic_carpet_ride_izmir_v1";
 
-const IZMIR_POINTS = [
+const CHAR_SLUG_MAP = {
+  kerem: 0,
+  vera: 1,
+  zipir: 2,
+  halid: 3,
+  osman: 4,
+  canberk: 5
+};
+
+// Izmir Metro (M1, M2) ve Izmir Tramvay (T1, T2, T3) Duraklari
+const IZMIR_STATIONS = [
+  // M1 Metro Hatti (Fahrettin Altay - Evka 3 / Bornova)
+  { name: "FAHRETTIN ALTAY - M1", lat: 38.3935, lon: 27.0656 },
+  { name: "POLIGON - M1", lat: 38.3962, lon: 27.0789 },
+  { name: "GOZTEPE - M1", lat: 38.3988, lon: 27.0928 },
+  { name: "HATAY - M1", lat: 38.4015, lon: 27.1052 },
+  { name: "IZMIRSPOR - M1", lat: 38.4042, lon: 27.1165 },
+  { name: "UCYOL - M1", lat: 38.4068, lon: 27.1252 },
   { name: "KONAK - M1", lat: 38.4189, lon: 27.1287 },
-  { name: "UCYOL - M1", lat: 38.3976, lon: 27.1235 },
-  { name: "F. ALTAY - M1", lat: 38.3935, lon: 27.0656 },
-  { name: "ALSANCAK GAR - T2", lat: 38.4386, lon: 27.1476 }
+  { name: "CANKAYA - M1", lat: 38.4242, lon: 27.1368 },
+  { name: "BASMANE - M1", lat: 38.4225, lon: 27.1458 },
+  { name: "HILAL - M1", lat: 38.4278, lon: 27.1545 },
+  { name: "HALKAPINAR - M1", lat: 38.4368, lon: 27.1638 },
+  { name: "SANAYI - M1", lat: 38.4455, lon: 27.1765 },
+  { name: "BOLGE - M1", lat: 38.4522, lon: 27.1885 },
+  { name: "BORNOVA - M1", lat: 38.4602, lon: 27.2045 },
+  { name: "EGE UNIVERSITESI - M1", lat: 38.4578, lon: 27.2188 },
+  { name: "EVKA 3 - M1", lat: 38.4545, lon: 27.2315 },
+  { name: "STADYUM - M1", lat: 38.4518, lon: 27.1752 },
+
+  // M2 Metro Hatti (Ucuyol - Camlikule / Buca aksina dogru genisleyen duraklar)
+  { name: "DEVRIM 75. YIL - M2", lat: 38.4021, lon: 27.1312 },
+  { name: "GENERAL ASIM GUNDUZ - M2", lat: 38.3968, lon: 27.1384 },
+  { name: "SIRINYER - M2", lat: 38.3915, lon: 27.1476 },
+  { name: "BUCA KOOP - M2", lat: 38.3854, lon: 27.1562 },
+  { name: "DOKUZ EYLUL TINAZTEPE - M2", lat: 38.3782, lon: 27.1678 },
+  { name: "BUCA BELEDIYESI - M2", lat: 38.3818, lon: 27.1764 },
+  { name: "HASANAGA BAHCESI - M2", lat: 38.3765, lon: 27.1845 },
+  { name: "KOOP / CAMLIKE - M2", lat: 38.3712, lon: 27.1932 },
+
+  // T1 Karsiyaka Tramvay Hatti (Atasehir - Alaybey)
+  { name: "ATAKENT - T1", lat: 38.4638, lon: 27.0935 },
+  { name: "MEDIL - T1", lat: 38.4622, lon: 27.1018 },
+  { name: "MAVI SEHIR - T1", lat: 38.4605, lon: 27.1088 },
+  { name: "CEVRE YOLU - T1", lat: 38.4588, lon: 27.1152 },
+  { name: "BOSTANLI ISKELE - T1", lat: 38.4572, lon: 27.1065 },
+  { name: "BOSTANLI - T1", lat: 38.4568, lon: 27.1105 },
+  { name: "KARSIYAKA ISKELE - T1", lat: 38.4556, lon: 27.1168 },
+  { name: "YALI - T1", lat: 38.4564, lon: 27.1128 },
+  { name: "TUNA - T1", lat: 38.4561, lon: 27.1145 },
+  { name: "YUNUSLAR - T1", lat: 38.4552, lon: 27.1205 },
+  { name: "ALAYBEY - T1", lat: 38.4548, lon: 27.1268 },
+  { name: "ATAKENT 2 - T1", lat: 38.4648, lon: 27.0862 },
+  { name: "SELCOK YASAR - T1", lat: 38.4654, lon: 27.0794 },
+  { name: "ATASEHIR - T1", lat: 38.4662, lon: 27.0728 },
+
+  // T2 Konak Tramvay Hatti (Fahrettin Altay - Halkapinar)
+  { name: "FAHRETTIN ALTAY - T2", lat: 38.3938, lon: 27.0652 },
+  { name: "UZUN YALI - T2", lat: 38.3958, lon: 27.0748 },
+  { name: "CAGTAS - T2", lat: 38.3982, lon: 27.0842 },
+  { name: "GUZELYALI - T2", lat: 38.4005, lon: 27.0935 },
+  { name: "GOZTEPE - T2", lat: 38.4028, lon: 27.1024 },
+  { name: "KOPRU - T2", lat: 38.4055, lon: 27.1112 },
+  { name: "SADIK BEY - T2", lat: 38.4088, lon: 27.1195 },
+  { name: "KARANTINA - T2", lat: 38.4125, lon: 27.1232 },
+  { name: "KONAK ISKELE - T2", lat: 38.4182, lon: 27.1275 },
+  { name: "KONAK BELEDIYESI - T2", lat: 38.4215, lon: 27.1318 },
+  { name: "KEMERALTI - T2", lat: 38.4248, lon: 27.1355 },
+  { name: "HALIL RIFAT PASA - T2", lat: 38.4285, lon: 27.1398 },
+  { name: "GAZI BULVARI - T2", lat: 38.4318, lon: 27.1432 },
+  { name: "KULTURPARK - T2", lat: 38.4335, lon: 27.1455 },
+  { name: "ATLIHAN - T2", lat: 38.4358, lon: 27.1478 },
+  { name: "ALSANCAK GAR - T2", lat: 38.4386, lon: 27.1476 },
+  { name: "ALSANCAK STADYUM - T2", lat: 38.4422, lon: 27.1525 },
+  { name: "UNIVERSITE - T2", lat: 38.4402, lon: 27.1578 },
+  { name: "HAVAGAZI - T2", lat: 38.4384, lon: 27.1612 },
+  { name: "HALKAPINAR - T2", lat: 38.4368, lon: 27.1638 },
+
+  // T3 Cigili Tramvay Hatti (Atasehir - Katip Celebi Universitesi - Cigili)
+  { name: "ATAKENT - T3", lat: 38.4638, lon: 27.0935 },
+  { name: "ESER KENT - T3", lat: 38.4685, lon: 27.0785 },
+  { name: "CIGLI EMLAK KONUT - T3", lat: 38.4742, lon: 27.0715 },
+  { name: "CIGLI BOLGE Egitim Hast. - T3", lat: 38.4798, lon: 27.0668 },
+  { name: "ATASEHIR - T3", lat: 38.4662, lon: 27.0728 },
+  { name: "KATIP CELEBI UNI - T3", lat: 38.4945, lon: 27.0445 },
+  { name: "ATATUREK ORGANIZE SANAYI - T3", lat: 38.4865, lon: 27.0532 },
+  { name: "CIGLI MERKEZ - T3", lat: 38.4775, lon: 27.0748 },
+  { name: "CIGLI GAR - T3", lat: 38.4812, lon: 27.0792 }
 ];
 
 const THEME = {
@@ -72,8 +158,8 @@ const THEME = {
   blue: "#374151",
   red: "#E11D2E",
   answerBg: "#DCFCE7",
-  displayFont: "Impact",
-  bodyFont: "Helvetica",
+  displayFont: "Anton",
+  bodyFont: "Inter",
   stroke: 3,
   shadowOffset: 3.5
 };
@@ -582,6 +668,7 @@ function drawCenteredText(str, x, y, w, h, fontName, size, styleMode, col) {
   textFont(fontName);
   textStyle(styleMode);
   textSize(size);
+  drawingContext.font = `${styleMode === BOLD ? "700" : "400"} ${size}px "${fontName}", sans-serif`;
   textAlign(CENTER, CENTER);
   text(str, x, y, w, h);
 }
@@ -592,6 +679,7 @@ function drawLeftText(str, x, y, w, h, fontName, size, styleMode, col, leadingVa
   textFont(fontName);
   textStyle(styleMode);
   textSize(size);
+  drawingContext.font = `${styleMode === BOLD ? "700" : "400"} ${size}px "${fontName}", sans-serif`;
   if (leadingVal !== null) textLeading(leadingVal);
   textAlign(LEFT, TOP);
   text(str, x, y, w, h);
@@ -629,55 +717,123 @@ function getDistanceMeters(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function cycleFallbackPlace() {
-  manualPlaceIndex = (manualPlaceIndex + 1) % IZMIR_POINTS.length;
-  locationStatus = IZMIR_POINTS[manualPlaceIndex].name;
-}
-
 function detectNearestPlace() {
   if (!navigator.geolocation) {
-    cycleFallbackPlace();
+    locationPermissionDenied = true;
+    locationStatus = "KONUMA ERISILEMEDI";
     return;
   }
 
   locationStatus = "KONUM ARANIYOR...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      locationPermissionDenied = false;
       const { latitude, longitude } = pos.coords;
-      let nearest = IZMIR_POINTS[0];
+      let nearest = IZMIR_STATIONS[0];
       let minDist = getDistanceMeters(latitude, longitude, nearest.lat, nearest.lon);
 
-      for (let i = 1; i < IZMIR_POINTS.length; i++) {
-        const pt = IZMIR_POINTS[i];
-        const d = getDistanceMeters(latitude, longitude, pt.lat, pt.lon);
+      for (let i = 1; i < IZMIR_STATIONS.length; i++) {
+        const st = IZMIR_STATIONS[i];
+        const d = getDistanceMeters(latitude, longitude, st.lat, st.lon);
         if (d < minDist) {
           minDist = d;
-          nearest = pt;
-          manualPlaceIndex = i;
+          nearest = st;
         }
       }
 
-      locationStatus =
-        minDist < 800
-          ? nearest.name + " - " + Math.round(minDist) + "M"
-          : "IZMIR - " + nearest.name;
+      locationStatus = nearest.name;
     },
     () => {
-      cycleFallbackPlace();
+      locationPermissionDenied = true;
+      locationStatus = "KONUMA ERISILEMEDI";
     },
-    { enableHighAccuracy: true, timeout: 5000 }
+    { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
   );
+}
+
+function parseCharacterFromQrText(rawText) {
+  if (!rawText || typeof rawText !== "string") return null;
+  const trimmed = rawText.trim().toLowerCase();
+
+  if (Object.prototype.hasOwnProperty.call(CHAR_SLUG_MAP, trimmed)) {
+    return CHAR_SLUG_MAP[trimmed];
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const paramChar = url.searchParams.get("char");
+    if (paramChar && Object.prototype.hasOwnProperty.call(CHAR_SLUG_MAP, paramChar.trim().toLowerCase())) {
+      return CHAR_SLUG_MAP[paramChar.trim().toLowerCase()];
+    }
+  } catch (e) {}
+
+  for (const slug of Object.keys(CHAR_SLUG_MAP)) {
+    if (trimmed.includes("char=" + slug) || trimmed.includes("/" + slug) || trimmed.endsWith(slug)) {
+      return CHAR_SLUG_MAP[slug];
+    }
+  }
+
+  return null;
+}
+
+function processQrFrameFromCamera() {
+  if (!isScanningMode || qrScanCooldown > 0) {
+    if (qrScanCooldown > 0) qrScanCooldown--;
+    return;
+  }
+  if (!camReady || !capture || !capture.elt || capture.elt.readyState < 2) return;
+  if (typeof jsQR !== "function") return;
+
+  try {
+    const vid = capture.elt;
+    const vw = vid.videoWidth || 390;
+    const vh = vid.videoHeight || 780;
+    if (!vw || !vh) return;
+
+    if (!qrCanvas) {
+      qrCanvas = document.createElement("canvas");
+      qrCtx = qrCanvas.getContext("2d", { willReadFrequently: true });
+    }
+
+    const scale = min(1, 480 / max(vw, vh));
+    const sw = max(1, Math.floor(vw * scale));
+    const sh = max(1, Math.floor(vh * scale));
+    qrCanvas.width = sw;
+    qrCanvas.height = sh;
+
+    qrCtx.drawImage(vid, 0, 0, sw, sh);
+    const imgData = qrCtx.getImageData(0, 0, sw, sh);
+    const code = jsQR(imgData.data, imgData.width, imgData.height, {
+      inversionAttempts: "dontInvert"
+    });
+
+    if (code && code.data) {
+      const charIdx = parseCharacterFromQrText(code.data);
+      if (typeof charIdx === "number") {
+        lastQrRaw = code.data;
+        qrScanCooldown = 45;
+        scanCharacter(charIdx);
+        showToast(CHARS[charIdx].name + " QR kodu okundu ve kesfedildi!");
+      } else if (code.data !== lastQrRaw) {
+        lastQrRaw = code.data;
+        qrScanCooldown = 30;
+        showToast("Karakter QR kodu algilanamadi");
+      }
+    }
+  } catch (e) {}
 }
 
 function openCameraScanner() {
   isScanningMode = true;
+  lastQrRaw = "";
+  qrScanCooldown = 0;
   detectNearestPlace();
   try {
     if (!camReady && capture && capture.elt && capture.elt.play) {
       capture.elt.play().catch(() => {});
     }
   } catch (e) {}
-  showToast("Arka kamerayi sticker'a dogrult");
+  showToast("Karakter altindaki QR kodu cerceveye tut");
 }
 
 function scanCharacter(index) {
@@ -701,6 +857,20 @@ function scanCharacter(index) {
     firstScanHintShown = true;
     showToast("Izmir hattinda 6 yolcu izi var: 1'ini buldun, 5'i gizli!");
   }
+}
+
+function applyCharFromUrlQuery() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawChar = params.get("char");
+    if (!rawChar) return false;
+    const idx = parseCharacterFromQrText(rawChar);
+    if (typeof idx === "number") {
+      scanCharacter(idx);
+      return true;
+    }
+  } catch (e) {}
+  return false;
 }
 
 window.onCharacterScanned = scanCharacter;
@@ -757,6 +927,7 @@ function setup() {
   loadProgressFromStorage();
   initCloudNotes();
   detectNearestPlace();
+  applyCharFromUrlQuery();
 
   hiddenDomInput = createInput("");
   hiddenDomInput.position(-200, -200);
@@ -842,6 +1013,8 @@ function keyTyped() {
 }
 
 function draw() {
+  processQrFrameFromCamera();
+
   if (isScanningMode && camReady && capture && capture.loadedmetadata) {
     background(THEME.canvasBg);
     let vidRatio = capture.width / (capture.height || 1);
@@ -930,7 +1103,13 @@ function drawTopBar() {
   drawPosterBox(14, 14, 362, 36, THEME.metroSilver, 10, 3);
 
   noStroke();
-  fill(activeChar !== null ? CHARS[activeChar].color : THEME.metroBlue);
+  fill(
+    locationPermissionDenied
+      ? THEME.red
+      : activeChar !== null
+      ? CHARS[activeChar].color
+      : THEME.metroBlue
+  );
   circle(30, 32, 10);
 
   drawLeftText(
@@ -942,7 +1121,7 @@ function drawTopBar() {
     THEME.bodyFont,
     11,
     BOLD,
-    THEME.ink
+    locationPermissionDenied ? THEME.red : THEME.ink
   );
 }
 
@@ -950,9 +1129,9 @@ function drawScanStatusBar() {
   drawPosterBox(14, 56, 244, 34, THEME.metroSilver, 9, 3);
 
   let statusLabel = isScanningMode
-    ? "ARKA KAMERA ACIK"
+    ? "QR KAMERA ACIK"
     : activeChar === null
-    ? "HEDEF BEKLENIYOR"
+    ? "QR BEKLENIYOR"
     : CHARS[activeChar].icon + " " + CHARS[activeChar].name + " · " + CHARS[activeChar].category;
   let statusColor = isScanningMode
     ? THEME.orange
@@ -974,7 +1153,7 @@ function drawScanStatusBar() {
 
   drawPosterBox(266, 56, 110, 34, isScanningMode ? THEME.mint : THEME.metroBlue, 9, 3);
   drawCenteredText(
-    isScanningMode ? "✕ KAPAT" : "🎯 HEDEF TARA",
+    isScanningMode ? "✕ KAPAT" : "🎯 QR TARA",
     266,
     56,
     110,
@@ -992,7 +1171,7 @@ function drawCameraScannerOverlay() {
 
   drawPosterBox(20, y, 350, 330, THEME.paper, 16, 5);
 
-  let camBadge = camReady ? "ARKA KAMERA AKTIF" : "KAMERA IZNI / SIMULASYON";
+  let camBadge = camReady ? "QR KAMERA AKTIF" : "KAMERA IZNI BEKLENIYOR";
   fill(camReady ? THEME.mint : THEME.yellow);
   stroke(THEME.ink);
   strokeWeight(2);
@@ -1012,7 +1191,7 @@ function drawCameraScannerOverlay() {
   line(vx2, vy2, vx2 - 22, vy2);
 
   drawCenteredText(
-    "STICKER'I CERCEVEYE HIZALA",
+    "KARAKTER QR'INI CERCEVEYE TUT",
     36,
     y + 84,
     318,
@@ -1024,7 +1203,7 @@ function drawCameraScannerOverlay() {
   );
 
   drawCenteredText(
-    "Karakter hedefi kamerada okundugunda\nkamera kapanir ve beyaz sahne acilir.",
+    "Karakter altindaki QR okundugunda\nilgili karakter otomatik kesfedilir.",
     36,
     y + 122,
     318,
@@ -1040,7 +1219,7 @@ function drawCameraScannerOverlay() {
   strokeWeight(2.5);
   rect(54, y + 216, 282, 42, 10);
   drawCenteredText(
-    "📷 HEDEF OKUNDU (TEST ET)",
+    "📷 QR SIMULE ET (TEST)",
     54,
     y + 216,
     282,
@@ -1076,7 +1255,7 @@ function drawScanPromptCard() {
   line(352, y + 253, 324, y + 253);
 
   drawCenteredText(
-    "STICKER TARA - SAHNEYI AC",
+    "QR TARA - KARAKTERI KESFET",
     36,
     y + 52,
     318,
@@ -1088,7 +1267,7 @@ function drawScanPromptCard() {
   );
 
   drawCenteredText(
-    "Ust sagdaki 'HEDEF TARA' ile arka kamerayi ac,\nkarakteri okutunca sahne ve modlar acilsin.",
+    "Ust sagdaki 'QR TARA' ile kamerayi ac ve\nkarakter altindaki QR'i okutarak karakteri ac.",
     36,
     y + 102,
     318,
@@ -1101,7 +1280,7 @@ function drawScanPromptCard() {
 
   drawPosterBox(75, y + 176, 240, 34, THEME.metroSilver, 8, 2);
   drawCenteredText(
-    "KAMERAYI ACMAK ICIN 'HEDEF TARA'YA BAS",
+    "QR OKUMAK ICIN 'QR TARA'YA BAS",
     75,
     y + 176,
     240,
@@ -1163,7 +1342,6 @@ function drawARScene() {
   strokeWeight(2);
   rect(winX + 10, winY + winH - 22, winW - 20, 12, 4);
 
-  // Hareket eden karakter gorseli (Sol Pencere)
   push();
   translate(winX + winW / 2, winY + 158 + floatY);
 
