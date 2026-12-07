@@ -848,7 +848,6 @@ function processQrFrameFromCamera() {
       qrCtx = qrCanvas.getContext("2d", { willReadFrequently: true });
     }
 
-    // QR deseninin net kalması için yeterli çözünürlükte (en fazla 720px) kare al
     const scale = min(1, 720 / max(vw, vh));
     const sw = max(1, Math.floor(vw * scale));
     const sh = max(1, Math.floor(vh * scale));
@@ -883,74 +882,50 @@ async function initBackCameraForQr() {
       const tracks = capture.elt.srcObject.getTracks();
       tracks.forEach((t) => t.stop());
     }
-    if (capture && capture.remove) {
-      capture.remove();
-    }
   } catch (e) {}
 
   camReady = false;
 
-  // 0.5x ultra geniş açı lensine düşmeden ana arka kamerayı (1x) önceliklendir
-  const videoConstraints = {
+  const constraints = {
+    audio: false,
     video: {
-      facingMode: { exact: "environment" },
+      facingMode: { ideal: "environment" },
       width: { ideal: 1280 },
       height: { ideal: 720 }
-    },
-    audio: false
+    }
   };
 
   try {
-    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const backCams = devices.filter(
-        (d) =>
-          d.kind === "videoinput" &&
-          !/ultra|wide|0\.5|05|macro|tele/i.test(d.label || "")
-      );
-      if (backCams.length > 0) {
-        videoConstraints.video = {
-          deviceId: { exact: backCams[0].deviceId },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        };
-      }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast("Tarayıcı kamera erişimini desteklemiyor");
+      return;
     }
-  } catch (e) {}
 
-  try {
-    capture = createCapture(videoConstraints, () => {
-      camReady = true;
-    });
-    if (capture && capture.elt) {
-      capture.elt.setAttribute("playsinline", "true");
-      capture.elt.setAttribute("webkit-playsinline", "true");
-      capture.elt.muted = true;
-      capture.elt.onloadedmetadata = () => {
-        camReady = true;
-        capture.elt.play().catch(() => {});
-      };
-    }
-    capture.hide();
-  } catch (e) {
-    try {
-      capture = createCapture(
-        {
-          audio: false,
-          video: { facingMode: "environment" }
-        },
-        () => {
-          camReady = true;
-        }
-      );
-      if (capture && capture.elt) {
-        capture.elt.setAttribute("playsinline", "true");
-        capture.elt.muted = true;
-      }
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+    if (!capture) {
+      capture = createCapture(VIDEO);
       capture.hide();
-    } catch (err) {
-      camReady = false;
     }
+
+    const vid = capture.elt;
+    vid.srcObject = stream;
+    vid.setAttribute("playsinline", "true");
+    vid.setAttribute("webkit-playsinline", "true");
+    vid.muted = true;
+
+    vid.onloadedmetadata = () => {
+      vid.play()
+        .then(() => {
+          camReady = true;
+        })
+        .catch(() => {
+          camReady = false;
+        });
+    };
+  } catch (err) {
+    camReady = false;
+    showToast("Kamera izni reddedildi veya kamera bulunamadı");
   }
 }
 
@@ -959,7 +934,12 @@ function openCameraScanner() {
   lastQrRaw = "";
   qrScanCooldown = 0;
   detectNearestPlace();
-  initBackCameraForQr();
+
+  if (camReady && capture && capture.elt && capture.elt.srcObject) {
+    capture.elt.play().catch(() => {});
+  } else {
+    initBackCameraForQr();
+  }
   showToast("QR OKUT");
 }
 
@@ -1066,6 +1046,8 @@ function setup() {
       noteBodyInput = hiddenDomInput.value().slice(0, 80);
     }
   });
+
+  initBackCameraForQr();
 }
 
 function windowResized() {
