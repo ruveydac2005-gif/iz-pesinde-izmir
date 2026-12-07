@@ -482,13 +482,22 @@ function preload() {
   for (let i = 0; i < CHARS.length; i++) {
     charImageLoaded[i] = false;
     if (CHARS[i].img) {
+      let imgPath = "./" + CHARS[i].img;
       charImages[i] = loadImage(
-        CHARS[i].img,
+        imgPath,
         () => {
           charImageLoaded[i] = true;
         },
         () => {
-          charImageLoaded[i] = false;
+          charImages[i] = loadImage(
+            CHARS[i].img,
+            () => {
+              charImageLoaded[i] = true;
+            },
+            () => {
+              charImageLoaded[i] = false;
+            }
+          );
         }
       );
     }
@@ -1154,6 +1163,7 @@ function drawARScene() {
   strokeWeight(2);
   rect(winX + 10, winY + winH - 22, winW - 20, 12, 4);
 
+  // Hareket eden karakter gorseli (Sol Pencere)
   push();
   translate(winX + winW / 2, winY + 158 + floatY);
 
@@ -1161,8 +1171,8 @@ function drawARScene() {
   let isReady = Boolean(img && (charImageLoaded[activeChar] || (img.width > 0 && img.height > 0)));
 
   if (isReady && img.width > 0 && img.height > 0) {
-    let maxW = winW - 24;
-    let maxH = winH - 68;
+    let maxW = winW - 22;
+    let maxH = winH - 64;
     let ratio = img.width / img.height;
 
     let drawW = maxW;
@@ -1253,27 +1263,37 @@ function drawARScene() {
   );
 
   let slotStartX = 206;
-  let slotY = 268;
-  let slotSize = 18.5;
-  let slotGap = 5.4;
+  let slotY = 266;
+  let slotSize = 19;
+  let slotGap = 5.2;
   for (let i = 0; i < 6; i++) {
     let sx = slotStartX + i * (slotSize + slotGap);
+    let slotImg = charImages[i];
+    let slotReady = Boolean(slotImg && (charImageLoaded[i] || (slotImg.width > 0 && slotImg.height > 0)));
+
     if (discovered[i]) {
       fill(CHARS[i].color);
       stroke(THEME.ink);
       strokeWeight(2);
       rect(sx, slotY, slotSize, slotSize, 5);
-      drawCenteredText(
-        "★",
-        sx,
-        slotY,
-        slotSize,
-        slotSize,
-        THEME.bodyFont,
-        10,
-        BOLD,
-        getContrastingTextColor(CHARS[i].color)
-      );
+
+      if (slotReady) {
+        imageMode(CENTER);
+        image(slotImg, sx + slotSize / 2, slotY + slotSize / 2, slotSize - 4, slotSize - 4);
+        imageMode(CORNER);
+      } else {
+        drawCenteredText(
+          "★",
+          sx,
+          slotY,
+          slotSize,
+          slotSize,
+          THEME.bodyFont,
+          10,
+          BOLD,
+          getContrastingTextColor(CHARS[i].color)
+        );
+      }
     } else {
       fill(THEME.paper);
       stroke("#9CA3AF");
