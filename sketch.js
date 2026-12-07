@@ -886,7 +886,7 @@ function openCameraScanner() {
       capture.elt.play().catch(() => {});
     }
   } catch (e) {}
-  showToast("Karakter altındaki QR kodu çerçeveye tut");
+  showToast("QR OKUT");
 }
 
 function scanCharacter(index) {
@@ -1084,8 +1084,6 @@ function draw() {
       drawX = (width - drawW) * 0.5;
     }
     image(capture, drawX, drawY, drawW, drawH);
-  } else if (activeChar !== null && !isScanningMode) {
-    background(THEME.paper);
   } else {
     noStroke();
     fill(THEME.stationBg);
@@ -1096,7 +1094,8 @@ function draw() {
   translate(offsetX, offsetY);
   scale(uiScale);
 
-  if (!isScanningMode && activeChar === null) {
+  // Izgaralı metro dokusu karakter ekranında ve ilk açılışta arka planda yer alır
+  if (!isScanningMode) {
     drawMetroBackdrop();
   }
 
@@ -1218,76 +1217,58 @@ function drawScanStatusBar() {
   );
 }
 
+// Sade, ekranı bloke etmeyen köşeli QR çerçevesi ve altında kısa "QR OKUT" metni
 function drawCameraScannerOverlay() {
-  let pulse = sin(frameCount * 0.1) * 4;
-  let y = 148 + pulse;
+  let pulse = sin(frameCount * 0.08) * 3;
+  let boxSize = 210;
+  let x1 = (BASE_W - boxSize) * 0.5;
+  let y1 = 245 + pulse;
+  let x2 = x1 + boxSize;
+  let y2 = y1 + boxSize;
+  let corner = 28;
 
-  drawPosterBox(20, y, 350, 330, THEME.paper, 16, 5);
-
-  let camBadge = camReady ? "QR KAMERA AKTİF" : "KAMERA İZNİ BEKLENİYOR";
-  fill(camReady ? THEME.mint : THEME.yellow);
+  push();
   stroke(THEME.ink);
-  strokeWeight(2);
-  rect(36, y + 16, 318, 24, 6);
-  drawCenteredText(camBadge, 36, y + 16, 318, 24, THEME.bodyFont, 9.5, BOLD, camReady ? THEME.paper : THEME.ink);
+  strokeWeight(7);
+  noFill();
+  line(x1, y1 + corner, x1, y1);
+  line(x1, y1, x1 + corner, y1);
+  line(x2, y1 + corner, x2, y1);
+  line(x2, y1, x2 - corner, y1);
+  line(x1, y2 - corner, x1, y2);
+  line(x1, y2, x1 + corner, y2);
+  line(x2, y2 - corner, x2, y2);
+  line(x2, y2, x2 - corner, y2);
 
-  stroke(THEME.metroRed);
+  stroke(THEME.yellow);
   strokeWeight(4);
-  let vx1 = 85, vy1 = y + 54, vx2 = 305, vy2 = y + 194;
-  line(vx1, vy1 + 22, vx1, vy1);
-  line(vx1, vy1, vx1 + 22, vy1);
-  line(vx2, vy1 + 22, vx2, vy1);
-  line(vx2, vy1, vx2 - 22, vy1);
-  line(vx1, vy2 - 22, vx1, vy2);
-  line(vx1, vy2, vx1 + 22, vy2);
-  line(vx2, vy2 - 22, vx2, vy2);
-  line(vx2, vy2, vx2 - 22, vy2);
+  line(x1, y1 + corner, x1, y1);
+  line(x1, y1, x1 + corner, y1);
+  line(x2, y1 + corner, x2, y1);
+  line(x2, y1, x2 - corner, y1);
+  line(x1, y2 - corner, x1, y2);
+  line(x1, y2, x1 + corner, y2);
+  line(x2, y2 - corner, x2, y2);
+  line(x2, y2, x2 - corner, y2);
+  pop();
 
   drawCenteredText(
-    "KARAKTER QR'INI ÇERÇEVEYE TUT",
-    36,
-    y + 84,
-    318,
-    32,
+    "QR OKUT",
+    0,
+    y2 + 12,
+    BASE_W,
+    26,
     THEME.displayFont,
-    21,
+    20,
     NORMAL,
-    THEME.ink
-  );
-
-  drawCenteredText(
-    "Karakter altındaki QR okunduğunda\nilgili karakter otomatik keşfedilir.",
-    36,
-    y + 122,
-    318,
-    46,
-    THEME.bodyFont,
-    11,
-    BOLD,
-    THEME.mutedInk
-  );
-
-  fill(THEME.metroBlue);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(54, y + 216, 282, 42, 10);
-  drawCenteredText(
-    "📷 QR SİMÜLE ET (TEST)",
-    54,
-    y + 216,
-    282,
-    42,
-    THEME.bodyFont,
-    11,
-    BOLD,
     THEME.paper
   );
 
-  fill(THEME.metroSilver);
-  stroke(THEME.ink);
-  strokeWeight(2);
-  rect(125, y + 268, 140, 32, 8);
-  drawCenteredText("TARAMAYI KAPAT", 125, y + 268, 140, 32, THEME.bodyFont, 10, BOLD, THEME.ink);
+  fill(THEME.ink);
+  stroke(THEME.paper);
+  strokeWeight(1.5);
+  rect(105, y2 + 44, 180, 28, 7);
+  drawCenteredText("TEST OKUT", 105, y2 + 44, 180, 28, THEME.bodyFont, 10, BOLD, THEME.yellow);
 }
 
 function drawScanPromptCard() {
@@ -1354,7 +1335,7 @@ function drawARScene() {
 
   drawPosterBox(0, 0, 362, 344, THEME.paper, 16, 4);
 
-  // Sol karakter penceresi: hareketli beyaz cam yansıması kaldırıldı, statik zemin bembeyaz
+  // Sol karakter penceresi: statik zemin bembeyaz
   let winX = 12;
   let winY = 14;
   let winW = 176;
@@ -1923,17 +1904,13 @@ function mousePressed() {
   }
 
   if (isScanningMode) {
-    let pulse = sin(frameCount * 0.1) * 4;
-    let y = 148 + pulse;
+    let pulse = sin(frameCount * 0.08) * 3;
+    let boxSize = 210;
+    let y2 = 245 + pulse + boxSize;
 
-    if (mx > 54 && mx < 336 && my > y + 216 && my < y + 258) {
+    if (mx > 105 && mx < 285 && my > y2 + 44 && my < y2 + 72) {
       let nextIdx = activeChar === null ? 0 : (activeChar + 1) % CHARS.length;
       scanCharacter(nextIdx);
-      return;
-    }
-
-    if (mx > 125 && mx < 265 && my > y + 268 && my < y + 300) {
-      isScanningMode = false;
       return;
     }
     return;
