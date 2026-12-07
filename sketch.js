@@ -22,6 +22,8 @@ let lastQrRaw = "";
 
 let charImages = [];
 let charImageLoaded = [false, false, false, false, false, false];
+let charSilhouetteImages = [];
+let charSilhouetteLoaded = [false, false, false, false, false, false];
 
 let activeChar = null;
 let isScanningMode = false;
@@ -151,7 +153,7 @@ const THEME = {
   metroBlue: "#374151",
   metroRed: "#E11D2E",
   metroSilver: "#F3F4F6",
-  metroGlass: "#F8FAFC",
+  metroGlass: "#FFFFFF",
   yellow: "#FFE600",
   mint: "#0D9488",
   orange: "#EA580C",
@@ -185,6 +187,7 @@ const CHARS = [
     name: "KEREM",
     focus: "IMBAT & DOGA IZI",
     img: "kerem.png",
+    silImg: "kerem_siluet.png",
     color: "#22C55E",
     accent: "#FFE600",
     icon: "🔬",
@@ -225,16 +228,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Bugun uzerinde tasidigin en dogal malzemeyi (pamuk, ahsap, tas, deri) fark et.", a: "Gundelik esyalarimiz dogadaki ham maddelerin izini tasir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Sence Izmir Korfezi'nin en guzel doga manzarasi hangi durakta?'", a: "Ortak cevaptan sonra bu duraktaki favori kosenizi paylasin!" },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'in imbat ruzgari sence en cok hangi saatte keyifli oluyor?'", a: "Hava durumu ve ruzgar Izmir'de en dogal sohbet kapisidir." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya don ve sor: 'Gediz Deltasi'nda flamingolari hic yakindan gordun mu?'", a: "Sehir icindeki yaban hayati herkesi sasirtir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence Izmir'de deniz kenarinda yildizlari izlemek icin en iyi yer neresi?'", a: "Gece gokyuzu onerileri guzel rota fikirleri acar." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Yagmurlu bir Izmir gununde cam kenarinda gitmek mi, durakta beklemek mi?'", a: "Kucuk ikilemler hizli cevap getirir." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'de adini yeni duydugun ilginc bir bitki ya da doga kosesi var mi?'", a: "Merak paylasilinca yolculuk kisalir." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Sence bu sehrin en ferah agacli sokagi hangisi?'", a: "Herkesin gizli bir golge rotasi vardir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Vapur guvertesinde ruzgari karsina almayi mi, iceride oturmayi mi seversin?'", a: "Korfez aliskanliklari ortak anilari tetikler." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'de mevsim gecisini en cok hangi kokudan ya da esintiden anliyorsun?'", a: "Duyusal sorular samimi hikayeler cikarir." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Bir doga belgeseli ceksek Izmir'in hangi duragindan baslardik?'", a: "Hayal gucu sorulari ortama nese katar." }
+      { q: "DURAK IZI: Bu duraktaki ruzgari veya esintiyi tek bir kelimeyle tarif etsen ne yazardin?", a: "Notunu Durak Defteri'ne birakip hattin diger yolcularina kucuk bir hava notu dusebilirsin." },
+      { q: "DURAK IZI: Korfez'den gelen serinligi mi, yoksa duragin icindeki isik-golge degisimini mi daha cok fark ettin?", a: "Kendi gozlemini Defter'e not duserek bu istasyona bir iz birak." },
+      { q: "DURAK IZI: Bugun bu hatta gordugun en dikkat cekici doga veya hava detayini kaydet.", a: "Durak Defteri'ni acip saat ve durak bilgisiyle kisa bir gozlem birakabilirsin." },
+      { q: "DURAK IZI: Bu duraktan disari ciktiginda ilk hangi yone dogru hava almayi secerdin?", a: "Kendi rota izlenimini Defter'e yazarak gunun akisina ekle." },
+      { q: "DURAK IZI: Istasyon kalabaliginin icinde sessizce yakaladigin o kucuk detayi not al.", a: "Kisa bir cumle bile Durak Defteri'nde hatirlanacak bir iz olur." },
+      { q: "DURAK IZI: Bugun bu duragin havasi sana sakinlik mi verdi, hareket mi?", a: "Defterdeki mod secimini ve kisa notunu birlestirerek iz birak." },
+      { q: "DURAK IZI: Raylardan gecen aracin titresimi ve ruzgarla birlesince nasil bir his birakti?", a: "Duyusal notlarini Durak Defteri'ne ekleyebilirsin." },
+      { q: "DURAK IZI: Bu istasyonda gunun su saatine ait en dogru gozlemin nedir?", a: "Saat etiketiyle birlikte Defter'e kaydedecegin not anlik bir kayit olur." },
+      { q: "DURAK IZI: Yanimdaki bos koltuk ya da peron kosesi bugun nasil bir sahne kuruyor?", a: "Kendi kelimelerinle bir durak notu birak." },
+      { q: "DURAK IZI: Bugun bu hatta birakacagin tek bir doga/mekan notu ne olurdu?", a: "Durak Defteri sekmesinden hemen yazip hattin akisina ekleyebilirsin." }
     ]
   },
   {
@@ -242,6 +245,7 @@ const CHARS = [
     name: "VERA",
     focus: "RENK & IMAJ",
     img: "vera.png",
+    silImg: "vera_siluet.png",
     color: "#A855F7",
     accent: "#38BDF8",
     icon: "🎨",
@@ -282,16 +286,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Basini hafifce yana eg ve bulundugun mekanin perspektif cizgilerinin nerede birlestigine bak.", a: "Kacis noktasi bakis acisini degistirdiginde tamamen yenilenir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'in bu duragini bir sarki veya renkle anlatsan hangisi olurdu?'", a: "Sanat herkesin farkli yorumuyla cogalir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence Izmir'de gun batiminin en guzel renk verdigi nokta neresi?'", a: "Renk hafizasi herkesi ayni goruntude bulusturur." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de en son hangi sergiye, konsere ya da tiyatroya gittin?'", a: "Kultur onerileri keyifli bir sohbet acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bu vagondaki atmosfer bir film sahnesi olsaydi hangi yonetmen cekerdi?'", a: "Sinema benzetmeleri eglenceli cevaplar getirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de duvar resmini veya mimarisini en cok sevdigin sokak hangisi?'", a: "Sehir estetigi uzerine sohbet yeni duraklar kesfettirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bir Izmir kartpostali tasarlasan on plana neyi koyardin?'", a: "Gorsel secimler kisinin sehre bakisini yansitir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bugun ruh halini bir renk paletine cevirsen hangi iki renk cikardi?'", a: "Kisa ve yaratici sorular buzlari kolayca eritir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'i anlatan en sevdigin siir dizesi veya sarki sozu hangisi?'", a: "Edebiyat ve muzik ortak duygulari hizla yakalar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Eski bir Izmir fotografinda hangi donemi canli gormek isterdin?'", a: "Gorsel nostalji herkesin ilgisini ceker." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence bu duragin duvarina kocaman bir mural cizilse konusu ne olmali?'", a: "Kamusal sanat fikri yolculari ayni hayalde bulusturur." }
+      { q: "DURAK IZI: Bu duragin isigi ve renkleri bir kare fotograf olsaydi nasil bir ton paleti cikardi?", a: "Gordugun renkleri kisa bir not olarak Durak Defteri'ne birakabilirsin." },
+      { q: "DURAK IZI: Su an etrafindaki en sessiz ama en etkileyici gorsel detay hangisi?", a: "Sessiz bir gozlem notu Defter'de kendi kosesini bulur." },
+      { q: "DURAK IZI: Bu duraktan gecen gunun isigi sana hangi rengi veya mevsimi hatirlatti?", a: "Kisa bir imaj notu birakmak icin Durak Defteri'ni acabilirsin." },
+      { q: "DURAK IZI: Peronda veya vagonda yakaladigin kucuk bir kontrast anini tarif et.", a: "Iki zıt tonu ya da detayi not duserek bu ana ekle." },
+      { q: "DURAK IZI: Bu duraga ait tek bir eskiz fikrin olsa neyi cizerdin?", a: "Defter'e kisa bir satır birakarak anin goruntusunu kaydet." },
+      { q: "DURAK IZI: Camdan yansiyan sehir parcalari bugun nasil bir kolaj olusturuyor?", a: "Gordugun yansimayi kisa bir cumleyle Durak Defteri'ne yaz." },
+      { q: "DURAK IZI: Duraktaki tipografi, tabela veya yuzey dokusu arasinda gozune carpan ne oldu?", a: "Kucuk gorsel ayrintilari paylasmak Durak Defteri'ni zenginlestirir." },
+      { q: "DURAK IZI: Bu anin sessizligine eslik eden bir renk ya da doku notu birak.", a: "Defter'deki not alanini kullanarak kendi izlenimini yaz." },
+      { q: "DURAK IZI: Bugun bu durakta gordugun en zarif ya da beklenmedik ayrinti neydi?", a: "Kisa bir notla bu ani yolculuk arsivine ekle." },
+      { q: "DURAK IZI: Bu duragin duvarinda veya ekraninda gormeyi sevecegin bir gorsel hissi yaz.", a: "Durak Defteri'ne birakacagin tek satir bile yeterli." }
     ]
   },
   {
@@ -299,6 +303,7 @@ const CHARS = [
     name: "ZIPIR",
     focus: "RITIM & SEHIR HAVASI",
     img: "zipir.png",
+    silImg: "zipir_siluet.png",
     color: "#D946EF",
     accent: "#FFE600",
     icon: "⭐",
@@ -339,16 +344,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Bugun kendi kiyafetindeki veya esyandaki en 'sahne isigi' detayi bul.", a: "Kucuk bir detay bile gunluk enerjiyi degistirir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindakine don ve sor: 'Bugun yolculuk modun hangi sarki? Benimki tam bir Izmir marsi!'", a: "Gulumsemek en hizli buz kiricidir." },
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'de en iyi boyoz veya gevrek sence hangi durakta yenir?'", a: "Lezzet tartismasi Izmir'de asla bitmez." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Kordon cimlerinde arkadaslarla otururken en sevdigin atistirmalik hangisi?'", a: "Ortak Kordon aliskanliklari aninda samimiyet kurar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de unutamadigin en iyi konser veya acik hava gecesi hangisiydi?'", a: "Muzik anilari yolculugu keyifli hale getirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence Izmir'in en neseli ve hareketli sokagi hangisi?'", a: "Sehir favorileri herkeste farkli hikayeler acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Vapur mu, tramvay mi, metro mu; senin favori Izmir ulasim modun hangisi?'", a: "Ulasim tercihi bile karakter ipucu verir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bugun calma listende tekrar tekrar dinledigin bir parca var mi?'", a: "Sarki onerisi istemek en kolay iletisim yoludur." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir Fuari'nin eski lunapark veya sahne gunlerinden aklinda kalan bir ani var mi?'", a: "Fuar anilari kusaklar arasi kopru kurar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence bir Izmir gunu kahvesiz mi gecmez, caysiz mi?'", a: "Klasik ikilem sorulari hemen sohbet baslatir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bu yolculuk 10 dakika daha uzasa hangi sarkiyi acardin?'", a: "Hafif ve eglenceli sorular gulumsetir." }
+      { q: "DURAK IZI: Bu duragin su anki temposunu tek bir satirla yakalasan ne yazardin?", a: "Durak Defteri'nde hem ritim modunu isaretleyip hem kisa notunu birakabilirsin." },
+      { q: "DURAK IZI: Su an kulaginda calan ya da kafanda donen sarkiyla bu duragin havasi uyustu mu?", a: "Gunun ritim izini kisa bir notla Durak Defteri'ne ekle." },
+      { q: "DURAK IZI: Peron kalabaligi icinde en dikkat cekici enerji patlamasi nereden geliyor?", a: "Kendi gozlemini Defter'e yazarak bu ana bir iz birak." },
+      { q: "DURAK IZI: Bugun bu hatta yakaladigin en neseli ya da canli an hangisi?", a: "Durak Defteri'ni acip kisa bir yolculuk notu birakabilirsin." },
+      { q: "DURAK IZI: Vagon kapisi acildiginda iceri giren ilk ruzgar ve ses nasil bir tempo verdi?", a: "Anlik sehir havasini kelimelere dokup Defter'e ekle." },
+      { q: "DURAK IZI: Bu durakta gunun hangi enerjisi baskin: acele mi, keyif mi, merak mi?", a: "Notunu birakarak bu duragin o anki ruhunu kaydet." },
+      { q: "DURAK IZI: Bugun bu hatta kendi modunu iki kelimede ozetlesen ne olurdu?", a: "Kisa notun Durak Defteri'nde son izler arasinda yer alir." },
+      { q: "DURAK IZI: Duraktaki hareketlilige bakinca aklina gelen ilk sehir sahnesi ne?", a: "Kendi kelimelerinle bir durak izi birak." },
+      { q: "DURAK IZI: Bugun yolculugunun en parlak anini tek cumlede topla.", a: "Durak Defteri'nden hemen kaydedip hattin akisina katabilirsin." },
+      { q: "DURAK IZI: Bu duraktan gecerken geride birakmak istedigin kisa bir selam notu yaz.", a: "Defter'e birakacagin not diger yolculara gulumseme birakir." }
     ]
   },
   {
@@ -356,6 +361,7 @@ const CHARS = [
     name: "HALID",
     focus: "YON & TOPOGRAFYA",
     img: "halid.png",
+    silImg: "halid_siluet.png",
     color: "#38BDF8",
     accent: "#FB923C",
     icon: "🧭",
@@ -396,16 +402,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Vapur dudugu, marti sesi veya deniz kokusu ulasiyorsa kiyinin ne kadar yakin oldugunu olc.", a: "Kiyi etkisi Izmir'de birkac sokak iceriye kadar hissedilir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'de en sevdigin aktarma veya yuruyus rotasi neresi?'", a: "Yeni bir kestirme rota ogrenebilirsin!" },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Karsiyaka yakasi mi, Konak-Alsancak yakasi mi; senin favorin hangisi?'", a: "Klasik Izmir yakalar sohbeti her zaman tutar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'e tepeden bakmayi en cok sevdigin seyir noktasi neresi?'", a: "Kadifekale, Asansor veya Bayrakli sirtlari guzel oneriler acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Hafta sonu sehirden biraz uzaklasmak istesen Izmir'de ilk hangi yone gidersin?'", a: "Urla, Foca, Karaburun veya Sirince rotalari sohbeti uzatir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de hic kaybolup tesadufen cok sevdigin bir sokaga ciktin mi?'", a: "Kesif hikayeleri yolculugun en keyifli anlatilaridir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence Izmir'in en guzel vapur hatti hangi iki iskele arasinda?'", a: "Deniz yolculugu anilari herkesi gulumsetir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bu duraktan inince yurumeye en sevdigin yer neresi?'", a: "Yerel durak bilgisi en pratik tavsiyedir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de ruzgari en sert ama manzarasi en guzel kiyi noktasi sence neresi?'", a: "Kiyi deneyimleri ortak gozlemleri ortaya cikarir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sehri ilk kez gezen birine tek bir rota cizsen nereden baslatirdin?'", a: "Rota onerileri kisinin kendi Izmir haritasini gosterir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'in yokuslu mahallelerinde mi yoksa sahil duzlugunde mi yurumek daha keyifli?'", a: "Sehir temposu tercihleri keyifli sohbet baslatir." }
+      { q: "DURAK IZI: Bu duraktan inince hangi yone adim atmak senin icin en dogal rota?", a: "Kendi yon ve rota notunu Durak Defteri'ne birakabilirsin." },
+      { q: "DURAK IZI: Bulundugun duragin kiyiya, yokusa ya da aktarmaya yakinligini nasil hissettin?", a: "Kisa bir mekan notu birakmak icin Defter sekmesini ac." },
+      { q: "DURAK IZI: Bugun bu hatta yolculuk ederken hangi yaka ya da semt aklina geldi?", a: "Rota notunu Durak Defteri'ne yazarak gunun izlerine ekle." },
+      { q: "DURAK IZI: Bu durakta beklerken yone dair yakaladigin en net farkindalik neydi?", a: "Sakin bir gozlem cumlesini Defter'e kaydet." },
+      { q: "DURAK IZI: Bir sonraki aktarma veya durak icin kendine kucuk bir rota notu birak.", a: "Durak Defteri'nde zaman ve durak bilgisiyle birlikte saklanir." },
+      { q: "DURAK IZI: Izmir'in kiyi duzluguyle tepeleri arasindaki bu geciste nasil bir his var?", a: "Kendi kelimelerinle bir durak notu birak." },
+      { q: "DURAK IZI: Bugun bu durakta yavaslamak mi daha iyi geldi, yoksa hizli ilerlemek mi?", a: "Defter'de kendi notunu birakarak gunun rotani isaretle." },
+      { q: "DURAK IZI: Bu istasyonun haritadaki yeri sana hangi komsu noktayi hatirlatiyor?", a: "Kisa bir cografi cagrism notu birakabilirsin." },
+      { q: "DURAK IZI: Bugunku yolculugunda yonunu en cok ne belirledi: saat mi, hava mi, merak mi?", a: "Durak Defteri'ne tek satirlik bir iz birak." },
+      { q: "DURAK IZI: Bu duraktan gecen bir sonraki yolcu icin kucuk bir yön/durak notu yaz.", a: "Defter'deki notlar hattin ortak haritasini kurar." }
     ]
   },
   {
@@ -413,6 +419,7 @@ const CHARS = [
     name: "OSMAN",
     focus: "KATMAN & HAFIZA",
     img: "osman.png",
+    silImg: "osman_siluet.png",
     color: "#EF4444",
     accent: "#FFE600",
     icon: "🏛️",
@@ -453,16 +460,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Etrafindaki sesleri dinle ve bunlarin uzerine bir pazar yeri ya da tren dudugu yankisi ekle.", a: "Isitsel hafiza mekani zaman icinde canlandirir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Zaman makinesiyle Antik Smyrna carsisina insek ilk neye bakardik?'", a: "Tarih sohbeti bekleme suresini kisaltir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Kemeralti'nda kaybolmadan mutlaka ugradigin tarihi bir durak veya han var mi?'", a: "Kemeralti rotalari Izmir'in en zengin sohbet konusudur." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'in en sevdigin tarihi yapisi hangisi; Saat Kulesi mi, Asansor mu, Agora mi?'", a: "Klasik simgeler herkesin anisini canlandirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Ailenden veya buyuklerinden dinledigin eski bir Izmir hikayesi var mi?'", a: "Kisisel sehir hafizasi en sicak sohbetleri acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Eski Izmir tramvaylariyla Kordon'da yolculuk yapma sansin olsa nereye giderdin?'", a: "Nostaljik ulasim hayali keyifli cevaplar getirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sence Izmir'de hikayesi yeterince bilinmeyen ama mutlaka gorulmesi gereken yer neresi?'", a: "Gizli tarih noktalari merak uyandirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Kizlarağasi Hani'nda bir kahve molasi versen yanina kimi alirdin?'", a: "Sicak ve hayal gucu acik sorular muhabbeti kolaylastirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'in hangi semti sence eski ruhunu en cok koruyor?'", a: "Semt karakterleri uzerine sohbet her zaman akar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Bir muze kuracak olsan Izmir'in gundelik hayatindan icine ne koyardin?'", a: "Yaratici sorular yolculuga renk katar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: '9 Eylul kutlamalarinda Izmir'de en unutamadigin an hangisiydi?'", a: "Ortak sehir coskusu guclu bag kurar." }
+      { q: "DURAK IZI: Bu durakta zamanin ust uste binen hangi katmanini hissettin?", a: "Kisa bir hafiza notu birakmak icin Durak Defteri'ne gec." },
+      { q: "DURAK IZI: Bugun bu noktadan gecen adimlarin ardinda nasil bir kent hikayesi canlandi?", a: "Kendi kelimelerinle bir satir yazip Defter'e ekle." },
+      { q: "DURAK IZI: Bu duragin adini duyunca akla ilk gelen eski bir Izmir sahnesi nedir?", a: "Hafiza notunu Durak Defteri'ne birakabilirsin." },
+      { q: "DURAK IZI: Bugun bu durakta zaman hizli mi akti, yoksa biraz durulmus gibi mi geldi?", a: "Anlik zaman izlenimini Defter'e not dus." },
+      { q: "DURAK IZI: Eski bir liman veya carsi hattinin yakinindayken bugunku goruntude ne dikkat cekici?", a: "Gozlemini kisa bir cumleyle Durak Defteri'ne kaydet." },
+      { q: "DURAK IZI: Bu duraga birakacagin kucuk tarih/hafiza notu ne olurdu?", a: "Durak Defteri'ni acip saat etiketiyle birlikte birak." },
+      { q: "DURAK IZI: Bugun bu hatta gordugun en kalici kent ayrintisini tek cumlede ozetle.", a: "Defterdeki son izler arasinda yerini alsin." },
+      { q: "DURAK IZI: Bu durakta bekleyenlerin arasinda gecmisin hangi kucuk yankisini sezdin?", a: "Kisa bir notla yolculuk defterine katki sagla." },
+      { q: "DURAK IZI: Bugun bu semte dair aklinda kalan en net hatira ya da izlenim nedir?", a: "Durak Defteri'nden kolayca kaydedebilirsin." },
+      { q: "DURAK IZI: Bu duragin bugunku haline birakacagin tek satirlik zaman notunu yaz.", a: "Defter'e birakacagin not sehrin guncel hafizasina eklenir." }
     ]
   },
   {
@@ -470,6 +477,7 @@ const CHARS = [
     name: "CANBERK",
     focus: "ADIM & HAREKET",
     img: "canberk.png",
+    silImg: "canberk_siluet.png",
     color: "#EAB308",
     accent: "#FF2A55",
     icon: "⚡",
@@ -510,16 +518,16 @@ const CHARS = [
       { q: "CEVREYE BAK: Parmak uclarinda hafifce yukselip inerek baldir kaslarini 5 saniye calistir.", a: "Ayakta beklerken yapilan mini hareket kan dolasimini hizlandirir." }
     ],
     social: [
-      { q: "SOHBET BASLAT: Yanindaki yolcuya sor: 'Izmir'de yurumekten veya bisiklet surmekten en keyif aldigin sahil hatti hangisi?'", a: "Ortak rota sohbeti her zaman tutar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'BISIM ile sahilde hic bastan sona tur attin mi?'", a: "Sahil bisikleti deneyimi keyifli hikayeler acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Sabah sporu insani misin yoksa gun batimi yuruyuscusu mu?'", a: "Gunluk rutin sorulari kolayca ortak nokta buldurur." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de hangi takimi tutuyorsun ya da en sevdigin mac anisi hangisi?'", a: "Izmir kulup kulturu her zaman heyecanli sohbet acar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Gunde ortalama kac adim atiyorsun; Izmir yokuslari sayaci hizlandiriyor mu?'", a: "Adim sayisi karsilastirmasi eglenceli bir rekabet baslatir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Inciralti Kent Ormani'nda mi yoksa Kordon'da mi yurumek daha iyi?'", a: "Doga ve sahil parkuru karsilastirmasi guzel oneriler getirir." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Toplu tasimada bir durak erken inip yurume aliskanligin var mi?'", a: "Kucuk sehir aliskanliklari samimi sohbet kurar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Izmir'de acik havada spor veya esneme yapmak icin en sevdigin park neresi?'", a: "Mahalle parki onerileri cok ise yarar." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'Yogun bir gunun ardindan enerjini en hizli ne toplar; sahil havasi mi kahve mi?'", a: "Kisa ve sicak sorular aninda karsilik bulur." },
-      { q: "SOHBET BASLAT: Yanindakine sor: 'MaratonIzmir veya sahil kosularina hic katildin mi ya da izlemeye gittin mi?'", a: "Sehir etkinlikleri ortak heyecan yaratir." }
+      { q: "DURAK IZI: Bugunku hareket veya yuruyus tempone gore kisa bir gunluk not birak.", a: "Durak Defteri'nde kendi adim ve tempo notunu kaydedebilirsin." },
+      { q: "DURAK IZI: Bu duraga gelene kadar gunun temposu seni nasil etkiledi?", a: "Kisa bir notla bu anin izini Defter'e birak." },
+      { q: "DURAK IZI: Bugun bir durak erken inmek veya biraz yurumek icin nasil bir enerji var?", a: "Kendi rota/tempo kararini Durak Defteri'ne yaz." },
+      { q: "DURAK IZI: Derin bir nefes aldiktan sonra bu durakta hissettigin ilk sey ne oldu?", a: "Sade ve net bir not birakmak icin Defter'i ac." },
+      { q: "DURAK IZI: Bugunku hareket ritmini tek bir ifadeyle anlatirsan ne derdin?", a: "Durak Defteri'ne birakacagin kisa not gunun kaydi olur." },
+      { q: "DURAK IZI: Durakta beklerken yakaladigin o kucuk hareket ya da denge anini yaz.", a: "Kendi kelimelerinle bir durak izi birak." },
+      { q: "DURAK IZI: Bugun enerjini en cok tazeleyen an neydi?", a: "Defter'e kisa bir not duserek bu anı sabitle." },
+      { q: "DURAK IZI: Bu duraktan sonra yola devam ederken kendine birakacagin kisa motivasyon notu ne?", a: "Durak Defteri'nden hemen kaydedebilirsin." },
+      { q: "DURAK IZI: Bugun adimlarinla birlikte aklinin da acildigi o kisa ani kaydet.", a: "Kisa bir cumleyle Defter'e ekle." },
+      { q: "DURAK IZI: Bu durakta birakacagin tek satirlik hareket/enerji notunu yaz.", a: "Defter'deki son izler arasinda gorunur." }
     ]
   }
 ];
@@ -564,26 +572,53 @@ function initCloudNotes() {
   }
 }
 
+function loadAssetWithFallback(primaryPath, fallbackPath, onSuccess, onFail) {
+  return loadImage(
+    primaryPath,
+    (img) => {
+      if (onSuccess) onSuccess(img);
+    },
+    () => {
+      loadImage(
+        fallbackPath,
+        (img) => {
+          if (onSuccess) onSuccess(img);
+        },
+        () => {
+          if (onFail) onFail();
+        }
+      );
+    }
+  );
+}
+
 function preload() {
   for (let i = 0; i < CHARS.length; i++) {
     charImageLoaded[i] = false;
+    charSilhouetteLoaded[i] = false;
+
     if (CHARS[i].img) {
-      let imgPath = "./" + CHARS[i].img;
-      charImages[i] = loadImage(
-        imgPath,
+      charImages[i] = loadAssetWithFallback(
+        "./" + CHARS[i].img,
+        CHARS[i].img,
         () => {
           charImageLoaded[i] = true;
         },
         () => {
-          charImages[i] = loadImage(
-            CHARS[i].img,
-            () => {
-              charImageLoaded[i] = true;
-            },
-            () => {
-              charImageLoaded[i] = false;
-            }
-          );
+          charImageLoaded[i] = false;
+        }
+      );
+    }
+
+    if (CHARS[i].silImg) {
+      charSilhouetteImages[i] = loadAssetWithFallback(
+        "./" + CHARS[i].silImg,
+        CHARS[i].silImg,
+        () => {
+          charSilhouetteLoaded[i] = true;
+        },
+        () => {
+          charSilhouetteLoaded[i] = false;
         }
       );
     }
@@ -683,6 +718,21 @@ function drawLeftText(str, x, y, w, h, fontName, size, styleMode, col, leadingVa
   if (leadingVal !== null) textLeading(leadingVal);
   textAlign(LEFT, TOP);
   text(str, x, y, w, h);
+}
+
+function drawProportionalImage(img, cx, cy, maxW, maxH) {
+  if (!img || !img.width || !img.height) return;
+  let ratio = img.width / img.height;
+  let drawW = maxW;
+  let drawH = drawW / ratio;
+  if (drawH > maxH) {
+    drawH = maxH;
+    drawW = drawH * ratio;
+  }
+  push();
+  imageMode(CENTER);
+  image(img, cx, cy, drawW, drawH);
+  pop();
 }
 
 function showToast(msg) {
@@ -1294,19 +1344,20 @@ function drawScanPromptCard() {
 
 function drawARScene() {
   let c = CHARS[activeChar];
-  let floatY = sin(frameCount * 0.08) * 5;
+  let floatY = sin(frameCount * 0.08) * 4;
 
   push();
   translate(14, 108);
 
   drawPosterBox(0, 0, 362, 344, THEME.paper, 16, 4);
 
+  // Sol karakter penceresi: hareketli beyaz cam yansimasi kaldirildi, statik zemin bembeyaz
   let winX = 12;
   let winY = 14;
   let winW = 176;
   let winH = 316;
 
-  fill(THEME.metroSilver);
+  fill(THEME.paper);
   stroke(THEME.ink);
   strokeWeight(3);
   rect(winX, winY, winW, winH, 14);
@@ -1317,61 +1368,30 @@ function drawARScene() {
   fill(THEME.metroRed);
   rect(winX + 3, winY + 19, winW - 6, 4);
 
-  fill(THEME.metroGlass);
+  fill(THEME.paper);
   stroke(THEME.ink);
   strokeWeight(2.5);
   rect(winX + 10, winY + 30, winW - 20, winH - 56, 10);
-
-  noStroke();
-  fill(255, 255, 255, 160);
-  quad(
-    winX + 22, winY + 36,
-    winX + 46, winY + 36,
-    winX + 24, winY + 140,
-    winX + 14, winY + 120
-  );
-  quad(
-    winX + 54, winY + 36,
-    winX + 64, winY + 36,
-    winX + 32, winY + 150,
-    winX + 26, winY + 142
-  );
 
   fill(c.color);
   stroke(THEME.ink);
   strokeWeight(2);
   rect(winX + 10, winY + winH - 22, winW - 20, 12, 4);
 
-  push();
-  translate(winX + winW / 2, winY + 158 + floatY);
-
   let img = charImages[activeChar];
   let isReady = Boolean(img && (charImageLoaded[activeChar] || (img.width > 0 && img.height > 0)));
 
   if (isReady && img.width > 0 && img.height > 0) {
-    let maxW = winW - 22;
-    let maxH = winH - 64;
-    let ratio = img.width / img.height;
-
-    let drawW = maxW;
-    let drawH = drawW / ratio;
-    if (drawH > maxH) {
-      drawH = maxH;
-      drawW = drawH * ratio;
-    }
-
-    imageMode(CENTER);
-    image(img, 0, 0, drawW, drawH);
-    imageMode(CORNER);
+    drawProportionalImage(img, winX + winW / 2, winY + 158 + floatY, winW - 22, winH - 64);
   } else {
     fill(c.accent);
     stroke(THEME.ink);
     strokeWeight(3);
-    circle(0, 0, 56);
+    circle(winX + winW / 2, winY + 158 + floatY, 56);
     drawCenteredText(
       CHARS[activeChar].name,
-      -60,
-      34,
+      winX + 28,
+      winY + 192 + floatY,
       120,
       20,
       THEME.bodyFont,
@@ -1381,8 +1401,7 @@ function drawARScene() {
     );
   }
 
-  pop();
-
+  // Sag panel: karakter bilgisi ve altta kutucuksuz 6'li siluet / renkli karakter sirasi
   fill(THEME.metroSilver);
   stroke(THEME.ink);
   strokeWeight(2.5);
@@ -1432,52 +1451,77 @@ function drawARScene() {
     206,
     114,
     134,
-    142,
+    126,
     THEME.bodyFont,
-    11,
+    10.5,
     BOLD,
     THEME.ink,
-    15
+    14
   );
 
-  let slotStartX = 206;
-  let slotY = 266;
-  let slotSize = 19;
-  let slotGap = 5.2;
+  // Kutucuksuz, proporsiyonlu 6 karakter sirasi (kesfedilmemisse siluet, kesfedilmisse renkli PNG)
+  let rowStartX = 204;
+  let rowW = 138;
+  let slotStep = rowW / 6;
+  let slotBottomY = 296;
+  let maxCharH = 44;
+  let maxCharW = slotStep - 2;
+
   for (let i = 0; i < 6; i++) {
-    let sx = slotStartX + i * (slotSize + slotGap);
-    let slotImg = charImages[i];
-    let slotReady = Boolean(slotImg && (charImageLoaded[i] || (slotImg.width > 0 && slotImg.height > 0)));
+    let slotCenterX = rowStartX + i * slotStep + slotStep * 0.5;
+    let isFound = Boolean(discovered[i]);
 
-    if (discovered[i]) {
-      fill(CHARS[i].color);
-      stroke(THEME.ink);
-      strokeWeight(2);
-      rect(sx, slotY, slotSize, slotSize, 5);
+    let colorImg = charImages[i];
+    let colorReady = Boolean(colorImg && (charImageLoaded[i] || (colorImg.width > 0 && colorImg.height > 0)));
 
-      if (slotReady) {
-        imageMode(CENTER);
-        image(slotImg, sx + slotSize / 2, slotY + slotSize / 2, slotSize - 4, slotSize - 4);
-        imageMode(CORNER);
-      } else {
-        drawCenteredText(
-          "★",
-          sx,
-          slotY,
-          slotSize,
-          slotSize,
-          THEME.bodyFont,
-          10,
-          BOLD,
-          getContrastingTextColor(CHARS[i].color)
-        );
+    let silImg = charSilhouetteImages[i];
+    let silReady = Boolean(silImg && (charSilhouetteLoaded[i] || (silImg.width > 0 && silImg.height > 0)));
+
+    let chosenImg = isFound ? colorImg : silImg;
+    let chosenReady = isFound ? colorReady : silReady;
+
+    if (chosenReady && chosenImg.width > 0 && chosenImg.height > 0) {
+      let ratio = chosenImg.width / chosenImg.height;
+      let drawW = maxCharW;
+      let drawH = drawW / ratio;
+      if (drawH > maxCharH) {
+        drawH = maxCharH;
+        drawW = drawH * ratio;
       }
+
+      push();
+      imageMode(CENTER);
+      if (!isFound && !silReady && colorReady) {
+        tint(107, 114, 128, 175);
+      } else {
+        noTint();
+      }
+      image(chosenImg, slotCenterX, slotBottomY - drawH * 0.5, drawW, drawH);
+      noTint();
+      pop();
+    } else if (colorReady && colorImg.width > 0 && colorImg.height > 0) {
+      let ratio = colorImg.width / colorImg.height;
+      let drawW = maxCharW;
+      let drawH = drawW / ratio;
+      if (drawH > maxCharH) {
+        drawH = maxCharH;
+        drawW = drawH * ratio;
+      }
+
+      push();
+      imageMode(CENTER);
+      if (!isFound) {
+        tint(107, 114, 128, 165);
+      } else {
+        noTint();
+      }
+      image(colorImg, slotCenterX, slotBottomY - drawH * 0.5, drawW, drawH);
+      noTint();
+      pop();
     } else {
-      fill(THEME.paper);
-      stroke("#9CA3AF");
-      strokeWeight(1.5);
-      rect(sx, slotY, slotSize, slotSize, 5);
-      drawCenteredText("·", sx, slotY, slotSize, slotSize, THEME.bodyFont, 12, BOLD, "#6B7280");
+      noStroke();
+      fill(isFound ? CHARS[i].color : "#9CA3AF");
+      circle(slotCenterX, slotBottomY - 12, 12);
     }
   }
 
@@ -1485,9 +1529,9 @@ function drawARScene() {
   drawLeftText(
     "Hat Izi: " + foundCount + "/6 kesfedildi",
     206,
-    294,
+    302,
     134,
-    20,
+    18,
     THEME.bodyFont,
     9.5,
     BOLD,
@@ -1509,7 +1553,7 @@ function drawSpeechCard() {
       ? "IZMIR TRIVIA"
       : currentMode === "env"
       ? "CEVRE GOZLEMI"
-      : "SOHBET BASLATICI";
+      : "DURAK DEFTERI AKISI";
 
   drawLeftText(
     modeTitle,
