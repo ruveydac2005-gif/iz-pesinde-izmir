@@ -839,8 +839,8 @@ function processQrFrameFromCamera() {
 
   try {
     const vid = capture.elt;
-    const vw = vid.videoWidth || 390;
-    const vh = vid.videoHeight || 780;
+    const vw = vid.videoWidth || 640;
+    const vh = vid.videoHeight || 480;
     if (!vw || !vh) return;
 
     if (!qrCanvas) {
@@ -848,7 +848,8 @@ function processQrFrameFromCamera() {
       qrCtx = qrCanvas.getContext("2d", { willReadFrequently: true });
     }
 
-    const scale = min(1, 480 / max(vw, vh));
+    // QR deseninin net kalması için yeterli çözünürlükte (en fazla 720px) kare al
+    const scale = min(1, 720 / max(vw, vh));
     const sw = max(1, Math.floor(vw * scale));
     const sh = max(1, Math.floor(vh * scale));
     qrCanvas.width = sw;
@@ -857,7 +858,7 @@ function processQrFrameFromCamera() {
     qrCtx.drawImage(vid, 0, 0, sw, sh);
     const imgData = qrCtx.getImageData(0, 0, sw, sh);
     const code = jsQR(imgData.data, imgData.width, imgData.height, {
-      inversionAttempts: "dontInvert"
+      inversionAttempts: "both"
     });
 
     if (code && code.data) {
@@ -876,16 +877,89 @@ function processQrFrameFromCamera() {
   } catch (e) {}
 }
 
+async function initBackCameraForQr() {
+  try {
+    if (capture && capture.elt && capture.elt.srcObject) {
+      const tracks = capture.elt.srcObject.getTracks();
+      tracks.forEach((t) => t.stop());
+    }
+    if (capture && capture.remove) {
+      capture.remove();
+    }
+  } catch (e) {}
+
+  camReady = false;
+
+  // 0.5x ultra geniş açı lensine düşmeden ana arka kamerayı (1x) önceliklendir
+  const videoConstraints = {
+    video: {
+      facingMode: { exact: "environment" },
+      width: { ideal: 1280 },
+      height: { ideal: 720 }
+    },
+    audio: false
+  };
+
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const backCams = devices.filter(
+        (d) =>
+          d.kind === "videoinput" &&
+          !/ultra|wide|0\.5|05|macro|tele/i.test(d.label || "")
+      );
+      if (backCams.length > 0) {
+        videoConstraints.video = {
+          deviceId: { exact: backCams[0].deviceId },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        };
+      }
+    }
+  } catch (e) {}
+
+  try {
+    capture = createCapture(videoConstraints, () => {
+      camReady = true;
+    });
+    if (capture && capture.elt) {
+      capture.elt.setAttribute("playsinline", "true");
+      capture.elt.setAttribute("webkit-playsinline", "true");
+      capture.elt.muted = true;
+      capture.elt.onloadedmetadata = () => {
+        camReady = true;
+        capture.elt.play().catch(() => {});
+      };
+    }
+    capture.hide();
+  } catch (e) {
+    try {
+      capture = createCapture(
+        {
+          audio: false,
+          video: { facingMode: "environment" }
+        },
+        () => {
+          camReady = true;
+        }
+      );
+      if (capture && capture.elt) {
+        capture.elt.setAttribute("playsinline", "true");
+        capture.elt.muted = true;
+      }
+      capture.hide();
+    } catch (err) {
+      camReady = false;
+    }
+  }
+}
+
 function openCameraScanner() {
   isScanningMode = true;
   lastQrRaw = "";
   qrScanCooldown = 0;
   detectNearestPlace();
-  try {
-    if (!camReady && capture && capture.elt && capture.elt.play) {
-      capture.elt.play().catch(() => {});
-    }
-  } catch (e) {}
+  initBackCameraForQr();
   showToast("QR OKUT");
 }
 
@@ -992,42 +1066,11 @@ function setup() {
       noteBodyInput = hiddenDomInput.value().slice(0, 80);
     }
   });
-
-  try {
-    capture = createCapture(
-      {
-        audio: false,
-        video: {
-          facingMode: { ideal: "environment" }
-        }
-      },
-      () => {
-        camReady = true;
-      }
-    );
-    capture.size(windowWidth, windowHeight);
-    capture.hide();
-  } catch (e) {
-    try {
-      capture = createCapture(VIDEO, () => {
-        camReady = true;
-      });
-      capture.size(windowWidth, windowHeight);
-      capture.hide();
-    } catch (err) {
-      camReady = false;
-    }
-  }
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
   updateViewportMetrics();
-  if (capture && capture.size) {
-    try {
-      capture.size(windowWidth, windowHeight);
-    } catch (e) {}
-  }
 }
 
 function keyPressed() {
@@ -1068,9 +1111,11 @@ function keyTyped() {
 function draw() {
   processQrFrameFromCamera();
 
-  if (isScanningMode && camReady && capture && capture.loadedmetadata) {
-    background(THEME.canvasBg);
-    let vidRatio = capture.width / (capture.height || 1);
+  if (isScanningMode && camReady && capture && capture.elt && capture.elt.readyState >= 2) {
+    background(THEME.ink);
+    let vidW = capture.elt.videoWidth || capture.width || 640;
+    let vidH = capture.elt.videoHeight || capture.height || 480;
+    let vidRatio = vidW / (vidH || 1);
     let scrRatio = width / (height || 1);
     let drawW = width;
     let drawH = height;
@@ -1083,7 +1128,7 @@ function draw() {
       drawW = height * vidRatio;
       drawX = (width - drawW) * 0.5;
     }
-    image(capture, drawX, drawY, drawW, drawH);
+    image(capture.elt, drawX, drawY, drawW, drawH);
   } else {
     noStroke();
     fill(THEME.stationBg);
@@ -1094,7 +1139,7 @@ function draw() {
   translate(offsetX, offsetY);
   scale(uiScale);
 
-  // Izgaralı metro dokusu karakter ekranında ve ilk açılışta arka planda yer alır
+  // Izgaralı zemin karakter ekranında ve giriş ekranında arka planda yer alır
   if (!isScanningMode) {
     drawMetroBackdrop();
   }
@@ -1144,11 +1189,14 @@ function drawMetroBackdrop() {
   for (let x = 0; x <= BASE_W; x += 39) line(x, 0, x, BASE_H);
   for (let y = 0; y <= BASE_H; y += 39) line(0, y, BASE_W, y);
 
-  noStroke();
-  fill(THEME.metroBlue);
-  rect(0, 100, BASE_W, 7);
-  fill(THEME.metroRed);
-  rect(0, 107, BASE_W, 4);
+  // Üstteki koyu gri-kırmızı şerit yalnızca giriş ekranında görünür
+  if (activeChar === null) {
+    noStroke();
+    fill(THEME.metroBlue);
+    rect(0, 100, BASE_W, 7);
+    fill(THEME.metroRed);
+    rect(0, 107, BASE_W, 4);
+  }
 }
 
 function drawTopBar() {
@@ -1335,7 +1383,7 @@ function drawARScene() {
 
   drawPosterBox(0, 0, 362, 344, THEME.paper, 16, 4);
 
-  // Sol karakter penceresi: statik zemin bembeyaz
+  // Sol karakter penceresi: statik zemin bembeyaz, alt şerit aktif karakter renginde
   let winX = 12;
   let winY = 14;
   let winW = 176;
@@ -1346,16 +1394,10 @@ function drawARScene() {
   strokeWeight(3);
   rect(winX, winY, winW, winH, 14);
 
-  noStroke();
-  fill(THEME.metroBlue);
-  rect(winX + 3, winY + 3, winW - 6, 16, 11);
-  fill(THEME.metroRed);
-  rect(winX + 3, winY + 19, winW - 6, 4);
-
   fill(THEME.paper);
   stroke(THEME.ink);
   strokeWeight(2.5);
-  rect(winX + 10, winY + 30, winW - 20, winH - 56, 10);
+  rect(winX + 10, winY + 12, winW - 20, winH - 38, 10);
 
   fill(c.color);
   stroke(THEME.ink);
@@ -1366,16 +1408,16 @@ function drawARScene() {
   let isReady = Boolean(img && (charImageLoaded[activeChar] || (img.width > 0 && img.height > 0)));
 
   if (isReady && img.width > 0 && img.height > 0) {
-    drawProportionalImage(img, winX + winW / 2, winY + 158 + floatY, winW - 22, winH - 64);
+    drawProportionalImage(img, winX + winW / 2, winY + 150 + floatY, winW - 22, winH - 54);
   } else {
     fill(c.accent);
     stroke(THEME.ink);
     strokeWeight(3);
-    circle(winX + winW / 2, winY + 158 + floatY, 56);
+    circle(winX + winW / 2, winY + 150 + floatY, 56);
     drawCenteredText(
       CHARS[activeChar].name,
       winX + 28,
-      winY + 192 + floatY,
+      winY + 184 + floatY,
       120,
       20,
       THEME.bodyFont,
@@ -1638,9 +1680,9 @@ function drawBottomNav() {
       label: "📒 DEFTER",
       mode: "drawer",
       col: THEME.metroBlue,
-      activeCol: THEME.metroRed,
+      activeCol: charColor || THEME.metroRed,
       fg: THEME.paper,
-      activeFg: THEME.paper
+      activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
     }
   ];
 
@@ -1658,7 +1700,7 @@ function drawBottomNav() {
     drawPosterBox(x, 692, w, 58, bg, 11, isActive ? 2 : 3.5);
 
     noStroke();
-    fill(i === 3 ? THEME.metroRed : charColor || THEME.metroBlue);
+    fill(i === 3 ? charColor || THEME.metroRed : charColor || THEME.metroBlue);
     rect(x + 8, 695, w - 16, 4, 2);
 
     drawCenteredText(btns[i].label, x, 695, w, 55, THEME.bodyFont, 10, BOLD, tc);
