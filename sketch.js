@@ -14,7 +14,9 @@ let offsetX = 0;
 let offsetY = 0;
 
 let capture;
+let scannerVideo = null;
 let camReady = false;
+let camStarting = false;
 let qrCanvas;
 let qrCtx;
 let qrScanCooldown = 0;
@@ -829,16 +831,95 @@ function parseCharacterFromQrText(rawText) {
   return null;
 }
 
+function getActiveVideoElement() {
+  if (scannerVideo) return scannerVideo;
+  if (capture && capture.elt) return capture.elt;
+  return null;
+}
+
+function stopCameraStream() {
+  try {
+    const vid = getActiveVideoElement();
+    if (vid && vid.srcObject) {
+      const tracks = vid.srcObject.getTracks();
+      tracks.forEach((t) => t.stop());
+      vid.srcObject = null;
+    }
+  } catch (e) {}
+  camReady = false;
+  camStarting = false;
+}
+
+function ensureScannerVideoElement() {
+  if (!scannerVideo) {
+    scannerVideo = document.createElement("video");
+    scannerVideo.setAttribute("playsinline", "");
+    scannerVideo.setAttribute("webkit-playsinline", "");
+    scannerVideo.playsInline = true;
+    scannerVideo.muted = true;
+    scannerVideo.autoplay = true;
+    scannerVideo.style.position = "fixed";
+    scannerVideo.style.top = "-9999px";
+    scannerVideo.style.left = "-9999px";
+    scannerVideo.style.width = "1px";
+    scannerVideo.style.height = "1px";
+    scannerVideo.style.opacity = "0";
+    scannerVideo.style.pointerEvents = "none";
+    document.body.appendChild(scannerVideo);
+  }
+  return scannerVideo;
+}
+
+function attachStreamToVideo(vid, stream) {
+  return new Promise((resolve) => {
+    vid.srcObject = stream;
+    vid.playsInline = true;
+    vid.muted = true;
+
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      camReady = ok;
+      resolve(ok);
+    };
+
+    const startPlayback = () => {
+      if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+        vid
+          .play()
+          .then(() => finish(true))
+          .catch(() => finish(vid.videoWidth > 0));
+      }
+    };
+
+    vid.onloadedmetadata = startPlayback;
+    vid.oncanplay = startPlayback;
+    vid.onplaying = () => finish(true);
+
+    setTimeout(() => {
+      if (!settled) {
+        if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+          vid.play().catch(() => {});
+          finish(true);
+        } else {
+          finish(false);
+        }
+      }
+    }, 2500);
+  });
+}
+
 function processQrFrameFromCamera() {
   if (!isScanningMode || qrScanCooldown > 0) {
     if (qrScanCooldown > 0) qrScanCooldown--;
     return;
   }
-  if (!camReady || !capture || !capture.elt || capture.elt.readyState < 2) return;
+  const vid = getActiveVideoElement();
+  if (!camReady || !vid || vid.readyState < 2) return;
   if (typeof jsQR !== "function") return;
 
   try {
-    const vid = capture.elt;
     const vw = vid.videoWidth || 640;
     const vh = vid.videoHeight || 480;
     if (!vw || !vh) return;
@@ -865,6 +946,7 @@ function processQrFrameFromCamera() {
       if (typeof charIdx === "number") {
         lastQrRaw = code.data;
         qrScanCooldown = 45;
+        stopCameraStream();
         scanCharacter(charIdx);
         showToast(CHARS[charIdx].name + " QR kodu okundu ve keşfedildi!");
       } else if (code.data !== lastQrRaw) {
@@ -877,55 +959,77 @@ function processQrFrameFromCamera() {
 }
 
 async function initBackCameraForQr() {
+  if (camStarting) return;
+  camStarting = true;
+  camReady = false;
+
   try {
-    if (capture && capture.elt && capture.elt.srcObject) {
-      const tracks = capture.elt.srcObject.getTracks();
-      tracks.forEach((t) => t.stop());
+    const existingVid = getActiveVideoElement();
+    if (existingVid && existingVid.srcObject) {
+      existingVid.srcObject.getTracks().forEach((t) => t.stop());
     }
   } catch (e) {}
 
-  camReady = false;
-
-  const constraints = {
-    audio: false,
-    video: {
-      facingMode: { ideal: "environment" },
-      width: { ideal: 1280 },
-      height: { ideal: 720 }
-    }
-  };
-
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast("Tarayıcı kamera erişimini desteklemiyor");
-      return;
-    }
-
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-
-    if (!capture) {
-      capture = createCapture(VIDEO);
-      capture.hide();
-    }
-
-    const vid = capture.elt;
-    vid.srcObject = stream;
-    vid.setAttribute("playsinline", "true");
-    vid.setAttribute("webkit-playsinline", "true");
-    vid.muted = true;
-
-    vid.onloadedmetadata = () => {
-      vid.play()
-        .then(() => {
-          camReady = true;
-        })
-        .catch(() => {
-          camReady = false;
-        });
-    };
-  } catch (err) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camStarting = false;
     camReady = false;
-    showToast("Kamera izni reddedildi veya kamera bulunamadı");
+    showToast("Tarayıcı kamera desteklemiyor — TEST OKUT'u kullanabilirsin");
+    return;
+  }
+
+  const vid = ensureScannerVideoElement();
+  const constraintCandidates = [
+    {
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    },
+    {
+      audio: false,
+      video: {
+        facingMode: "environment"
+      }
+    },
+    {
+      audio: false,
+      video: true
+    }
+  ];
+
+  let opened = false;
+  let lastErrorName = "";
+
+  for (const constraints of constraintCandidates) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      const ok = await attachStreamToVideo(vid, stream);
+      if (ok || (vid.srcObject && vid.srcObject.active)) {
+        camReady = true;
+        opened = true;
+        break;
+      } else {
+        stream.getTracks().forEach((t) => t.stop());
+      }
+    } catch (err) {
+      lastErrorName = (err && err.name) || "";
+      if (lastErrorName === "NotAllowedError" || lastErrorName === "PermissionDeniedError") {
+        break;
+      }
+    }
+  }
+
+  camStarting = false;
+
+  if (!opened) {
+    camReady = false;
+    if (lastErrorName === "NotAllowedError" || lastErrorName === "PermissionDeniedError") {
+      showToast("Kamera izni verilmedi — TEST OKUT ile devam edebilirsin");
+    } else {
+      showToast("Kamera açılamadı — TEST OKUT ile sıradaki karaktere geç");
+    }
   }
 }
 
@@ -935,12 +1039,24 @@ function openCameraScanner() {
   qrScanCooldown = 0;
   detectNearestPlace();
 
-  if (camReady && capture && capture.elt && capture.elt.srcObject) {
-    capture.elt.play().catch(() => {});
+  const vid = getActiveVideoElement();
+  if (vid && vid.srcObject && vid.srcObject.active) {
+    vid
+      .play()
+      .then(() => {
+        camReady = vid.videoWidth > 0;
+      })
+      .catch(() => {
+        initBackCameraForQr();
+      });
   } else {
     initBackCameraForQr();
   }
-  showToast("QR OKUT");
+}
+
+function closeCameraScanner() {
+  isScanningMode = false;
+  stopCameraStream();
 }
 
 function scanCharacter(index) {
@@ -948,6 +1064,7 @@ function scanCharacter(index) {
   let wasAlreadyFound = discovered[index];
   activeChar = index;
   isScanningMode = false;
+  stopCameraStream();
   discovered[index] = true;
   currentCardIndex = 0;
   showAnswer = false;
@@ -1046,8 +1163,6 @@ function setup() {
       noteBodyInput = hiddenDomInput.value().slice(0, 80);
     }
   });
-
-  initBackCameraForQr();
 }
 
 function windowResized() {
@@ -1093,10 +1208,11 @@ function keyTyped() {
 function draw() {
   processQrFrameFromCamera();
 
-  if (isScanningMode && camReady && capture && capture.elt && capture.elt.readyState >= 2) {
+  const vid = getActiveVideoElement();
+  if (isScanningMode && camReady && vid && vid.readyState >= 2 && vid.videoWidth > 0) {
     background(THEME.ink);
-    let vidW = capture.elt.videoWidth || capture.width || 640;
-    let vidH = capture.elt.videoHeight || capture.height || 480;
+    let vidW = vid.videoWidth;
+    let vidH = vid.videoHeight;
     let vidRatio = vidW / (vidH || 1);
     let scrRatio = width / (height || 1);
     let drawW = width;
@@ -1110,10 +1226,10 @@ function draw() {
       drawW = height * vidRatio;
       drawX = (width - drawW) * 0.5;
     }
-    image(capture.elt, drawX, drawY, drawW, drawH);
+    drawingContext.drawImage(vid, drawX, drawY, drawW, drawH);
   } else {
     noStroke();
-    fill(THEME.stationBg);
+    fill(isScanningMode ? THEME.ink : THEME.stationBg);
     rect(0, 0, width, height);
   }
 
@@ -1211,7 +1327,11 @@ function drawScanStatusBar() {
   drawPosterBox(14, 56, 244, 34, THEME.metroSilver, 9, 3);
 
   let statusLabel = isScanningMode
-    ? "QR KAMERA AÇIK"
+    ? camReady
+      ? "QR KAMERA AÇIK"
+      : camStarting
+      ? "KAMERA AÇILIYOR..."
+      : "QR / TEST MODU"
     : activeChar === null
     ? "QR BEKLENİYOR"
     : CHARS[activeChar].icon + " " + CHARS[activeChar].name + " · " + CHARS[activeChar].category;
@@ -1247,12 +1367,12 @@ function drawScanStatusBar() {
   );
 }
 
-// Sade, ekranı bloke etmeyen köşeli QR çerçevesi ve altında kısa "QR OKUT" metni
+// Sade, ekranı bloke etmeyen köşeli QR çerçevesi ve altında "QR OKUT" + "TEST OKUT"
 function drawCameraScannerOverlay() {
   let pulse = sin(frameCount * 0.08) * 3;
   let boxSize = 210;
   let x1 = (BASE_W - boxSize) * 0.5;
-  let y1 = 245 + pulse;
+  let y1 = 235 + pulse;
   let x2 = x1 + boxSize;
   let y2 = y1 + boxSize;
   let corner = 28;
@@ -1285,20 +1405,33 @@ function drawCameraScannerOverlay() {
   drawCenteredText(
     "QR OKUT",
     0,
-    y2 + 12,
+    y2 + 10,
     BASE_W,
-    26,
+    24,
     THEME.displayFont,
     20,
     NORMAL,
     THEME.paper
   );
 
+  let nextIdx = activeChar === null ? 0 : (activeChar + 1) % CHARS.length;
+  let nextName = CHARS[nextIdx].name;
+
   fill(THEME.ink);
-  stroke(THEME.paper);
-  strokeWeight(1.5);
-  rect(105, y2 + 44, 180, 28, 7);
-  drawCenteredText("TEST OKUT", 105, y2 + 44, 180, 28, THEME.bodyFont, 10, BOLD, THEME.yellow);
+  stroke(THEME.yellow);
+  strokeWeight(2);
+  rect(85, y2 + 40, 220, 32, 8);
+  drawCenteredText(
+    "TEST OKUT → " + nextName,
+    85,
+    y2 + 40,
+    220,
+    32,
+    THEME.bodyFont,
+    10.5,
+    BOLD,
+    THEME.yellow
+  );
 }
 
 function drawScanPromptCard() {
@@ -1920,7 +2053,7 @@ function mousePressed() {
 
   if (mx > 266 && mx < 376 && my > 56 && my < 90) {
     if (isScanningMode) {
-      isScanningMode = false;
+      closeCameraScanner();
     } else {
       openCameraScanner();
     }
@@ -1930,9 +2063,9 @@ function mousePressed() {
   if (isScanningMode) {
     let pulse = sin(frameCount * 0.08) * 3;
     let boxSize = 210;
-    let y2 = 245 + pulse + boxSize;
+    let y2 = 235 + pulse + boxSize;
 
-    if (mx > 105 && mx < 285 && my > y2 + 44 && my < y2 + 72) {
+    if (mx > 85 && mx < 305 && my > y2 + 40 && my < y2 + 72) {
       let nextIdx = activeChar === null ? 0 : (activeChar + 1) % CHARS.length;
       scanCharacter(nextIdx);
       return;
@@ -1961,19 +2094,19 @@ function mousePressed() {
   if (my > 692 && my < 750) {
     let btnIdx = floor((mx - 14) / 92);
     if (btnIdx === 0) {
-      isScanningMode = false;
+      closeCameraScanner();
       currentMode = "env";
       currentCardIndex = 0;
       showAnswer = false;
     }
     if (btnIdx === 1) {
-      isScanningMode = false;
+      closeCameraScanner();
       currentMode = "social";
       currentCardIndex = 0;
       showAnswer = false;
     }
     if (btnIdx === 2) {
-      isScanningMode = false;
+      closeCameraScanner();
       currentMode = "trivia";
       currentCardIndex = 0;
       showAnswer = false;
