@@ -1,19 +1,19 @@
-// Magic Carpet Ride - İzmir WebAR Uygulama (p5.js) - İzmir Metro Edition
+// Magic Carpet Ride - İzmir Tramvay WebAR (p5.js · Dikey Mobil Arayüz)
+// 6 Arketip (Sanat, Coğrafya, Bilim, Tarih, Pop, Spor) · Kutulsuz Silüet Sırası · AI & Demo Motoru
 
-const FIREBASE_CONFIG = {
-  databaseURL: ""
+const GEMINI_CONFIG = {
+  // Yerel testte kullanmak üzere eklendi; GitHub'a yüklemeden önce temizle.
+
+  model: "gemini-2.5-flash"
 };
 
-let dbRef = null;
-let cloudSyncEnabled = false;
-
-const BASE_W = 390;
-const BASE_H = 780;
+// Dikey mobil base canvas
+const BASE_W = 420;
+const BASE_H = 820;
 let uiScale = 1;
 let offsetX = 0;
 let offsetY = 0;
 
-let capture;
 let scannerVideo = null;
 let camReady = false;
 let camStarting = false;
@@ -24,38 +24,48 @@ let lastQrRaw = "";
 
 let charImages = [];
 let charImageLoaded = [false, false, false, false, false, false];
-let charSilhouetteImages = [];
-let charSilhouetteLoaded = [false, false, false, false, false, false];
+let stripSilhouettesImg = null;
+let stripSilhouettesLoaded = false;
 
 let activeChar = null;
 let isScanningMode = false;
-let currentMode = "trivia";
-let currentCardIndex = 0;
-let showAnswer = false;
-let showDrawer = false;
+let isDemoMode = false;
+let demoStepIndex = 0;
+
 let discovered = [false, false, false, false, false, false];
-let voiceCursor = [0, 0, 0, 0, 0, 0];
-let activeVoiceLine = "";
-let firstScanHintShown = false;
+let scanOrder = [];
+let lastScanTimestamp = null;
+let storyChapters = [];
+
+// Hızlı daktilo (typewriter) & ses durumu
+let fullTargetStory = "";
+let displayedStory = "";
+let typewriterIndex = 0;
+let typewriterTimer = 0;
+let soundEnabled = true;
+let audioCtx = null;
+
+let isGeneratingStory = false;
+let storySourceLabel = "";
+
+let finalStoryUnlocked = false;
+let finalStoryText = "";
+let finalNarratorIdx = null;
+let showFinalModal = false;
+let showCharPickerModal = false;
+
 let statusToast = "";
 let statusToastTimer = 0;
 let scanFlash = 0;
 
-let sessionModVoted = false;
-let votedModKey = null;
-
-let isWritingNote = false;
-let activeInputField = "note";
-let noteAuthorInput = "";
-let noteBodyInput = "";
-let hiddenDomInput;
-
-let locationStatus = "KONUM ARANIYOR...";
+let locationStatus = "FAHRETTİN ALTAY - T2";
 let locationPermissionDenied = false;
+let currentStationIndex = 0;
+let currentNearbyStructures = "İstinyePark, İzmir Metro aktarması ve Körfez güney kıyı başlangıcı";
+let currentRouteHint = "Güney kıyı ucundan başlayan T2 hattı";
 
-const STORAGE_KEY = "magic_carpet_ride_izmir_v2";
+const STORAGE_KEY = "magic_carpet_ride_izmir_vertical_v1";
 
-// Soldan sağa sıralama: 0: Vera, 1: Halid, 2: Kerem, 3: Osman, 4: Zıpır, 5: Canberk
 const CHAR_SLUG_MAP = {
   vera: 0,
   halid: 1,
@@ -66,476 +76,210 @@ const CHAR_SLUG_MAP = {
   canberk: 5
 };
 
-// İzmir Metro (M1, M2) ve İzmir Tramvay (T1, T2, T3) Durakları
-const IZMIR_STATIONS = [
-  // M1 Metro Hattı
-  { name: "FAHRETTİN ALTAY - M1", lat: 38.3935, lon: 27.0656 },
-  { name: "POLİGON - M1", lat: 38.3962, lon: 27.0789 },
-  { name: "GÖZTEPE - M1", lat: 38.3988, lon: 27.0928 },
-  { name: "HATAY - M1", lat: 38.4015, lon: 27.1052 },
-  { name: "İZMİRSPOR - M1", lat: 38.4042, lon: 27.1165 },
-  { name: "ÜÇYOL - M1", lat: 38.4068, lon: 27.1252 },
-  { name: "KONAK - M1", lat: 38.4189, lon: 27.1287 },
-  { name: "ÇANKAYA - M1", lat: 38.4242, lon: 27.1368 },
-  { name: "BASMANE - M1", lat: 38.4225, lon: 27.1458 },
-  { name: "HİLAL - M1", lat: 38.4278, lon: 27.1545 },
-  { name: "HALKAPINAR - M1", lat: 38.4368, lon: 27.1638 },
-  { name: "SANAYİ - M1", lat: 38.4455, lon: 27.1765 },
-  { name: "BÖLGE - M1", lat: 38.4522, lon: 27.1885 },
-  { name: "BORNOVA - M1", lat: 38.4602, lon: 27.2045 },
-  { name: "EGE ÜNİVERSİTESİ - M1", lat: 38.4578, lon: 27.2188 },
-  { name: "EVKA 3 - M1", lat: 38.4545, lon: 27.2315 },
-  { name: "STADYUM - M1", lat: 38.4518, lon: 27.1752 },
+const DEMO_STATION_ROUTE = [0, 8, 9, 14, 19, 22, 31];
 
-  // M2 Metro Hattı
-  { name: "DEVRİM 75. YIL - M2", lat: 38.4021, lon: 27.1312 },
-  { name: "GENERAL ASIM GÜNDÜZ - M2", lat: 38.3968, lon: 27.1384 },
-  { name: "ŞİRİNYER - M2", lat: 38.3915, lon: 27.1476 },
-  { name: "BUCA KOOP - M2", lat: 38.3854, lon: 27.1562 },
-  { name: "DOKUZ EYLÜL TINAZTEPE - M2", lat: 38.3782, lon: 27.1678 },
-  { name: "BUCA BELEDİYESİ - M2", lat: 38.3818, lon: 27.1764 },
-  { name: "HASANAĞA BAHÇESİ - M2", lat: 38.3765, lon: 27.1845 },
-  { name: "KOOP / ÇAMLIKULE - M2", lat: 38.3712, lon: 27.1932 },
-
-  // T1 Karşıyaka Tramvay Hattı
-  { name: "ATAKENT - T1", lat: 38.4638, lon: 27.0935 },
-  { name: "MEDİL - T1", lat: 38.4622, lon: 27.1018 },
-  { name: "MAVİ ŞEHİR - T1", lat: 38.4605, lon: 27.1088 },
-  { name: "ÇEVRE YOLU - T1", lat: 38.4588, lon: 27.1152 },
-  { name: "BOSTANLI İSKELE - T1", lat: 38.4572, lon: 27.1065 },
-  { name: "BOSTANLI - T1", lat: 38.4568, lon: 27.1105 },
-  { name: "KARŞIYAKA İSKELE - T1", lat: 38.4556, lon: 27.1168 },
-  { name: "YALI - T1", lat: 38.4564, lon: 27.1128 },
-  { name: "TUNA - T1", lat: 38.4561, lon: 27.1145 },
-  { name: "YUNUSLAR - T1", lat: 38.4552, lon: 27.1205 },
-  { name: "ALAYBEY - T1", lat: 38.4548, lon: 27.1268 },
-  { name: "ATAKENT 2 - T1", lat: 38.4648, lon: 27.0862 },
-  { name: "SELÇUK YAŞAR - T1", lat: 38.4654, lon: 27.0794 },
-  { name: "ATAŞEHİR - T1", lat: 38.4662, lon: 27.0728 },
-
-  // T2 Konak Tramvay Hattı
-  { name: "FAHRETTİN ALTAY - T2", lat: 38.3938, lon: 27.0652 },
-  { name: "UZUN YALI - T2", lat: 38.3958, lon: 27.0748 },
-  { name: "ÇAĞDAŞ - T2", lat: 38.3982, lon: 27.0842 },
-  { name: "GÜZELYALI - T2", lat: 38.4005, lon: 27.0935 },
-  { name: "GÖZTEPE - T2", lat: 38.4028, lon: 27.1024 },
-  { name: "KÖPRÜ - T2", lat: 38.4055, lon: 27.1112 },
-  { name: "SADIK BEY - T2", lat: 38.4088, lon: 27.1195 },
-  { name: "KARANTİNA - T2", lat: 38.4125, lon: 27.1232 },
-  { name: "KONAK İSKELE - T2", lat: 38.4182, lon: 27.1275 },
-  { name: "KONAK BELEDİYESİ - T2", lat: 38.4215, lon: 27.1318 },
-  { name: "KEMERALTI - T2", lat: 38.4248, lon: 27.1355 },
-  { name: "HALİL RIFAT PAŞA - T2", lat: 38.4285, lon: 27.1398 },
-  { name: "GAZİ BULVARI - T2", lat: 38.4318, lon: 27.1432 },
-  { name: "KÜLTÜRPARK - T2", lat: 38.4335, lon: 27.1455 },
-  { name: "ATLIHAN - T2", lat: 38.4358, lon: 27.1478 },
-  { name: "ALSANCAK GAR - T2", lat: 38.4386, lon: 27.1476 },
-  { name: "ALSANCAK STADYUM - T2", lat: 38.4422, lon: 27.1525 },
-  { name: "ÜNİVERSİTE - T2", lat: 38.4402, lon: 27.1578 },
-  { name: "HAVAGAZI - T2", lat: 38.4384, lon: 27.1612 },
-  { name: "HALKAPINAR - T2", lat: 38.4368, lon: 27.1638 },
-
-  // T3 Çiğli Tramvay Hattı
-  { name: "ATAKENT - T3", lat: 38.4638, lon: 27.0935 },
-  { name: "ESER KENT - T3", lat: 38.4685, lon: 27.0785 },
-  { name: "ÇİĞLİ EMLAK KONUT - T3", lat: 38.4742, lon: 27.0715 },
-  { name: "ÇİĞLİ BÖLGE EĞİTİM HAST. - T3", lat: 38.4798, lon: 27.0668 },
-  { name: "ATAŞEHİR - T3", lat: 38.4662, lon: 27.0728 },
-  { name: "KATİP ÇELEBİ ÜNİ. - T3", lat: 38.4945, lon: 27.0445 },
-  { name: "ATATÜRK ORGANİZE SANAYİ - T3", lat: 38.4865, lon: 27.0532 },
-  { name: "ÇİĞLİ MERKEZ - T3", lat: 38.4775, lon: 27.0748 },
-  { name: "ÇİĞLİ GAR - T3", lat: 38.4812, lon: 27.0792 }
+const TRAM_STATIONS = [
+  { name: "FAHRETTİN ALTAY - T2", line: "T2", lat: 38.3938, lon: 27.0652, structures: "İstinyePark, İzmir Metro aktarması ve Körfez güney kıyı başlangıcı", routeNote: "Güney kıyı ucundan başlayan hat" },
+  { name: "ÜÇKUYULAR - T2", line: "T2", lat: 38.3952, lon: 27.0695, structures: "Üçkuyular İskele, sahil yürüyüş aksı ve kıyı geçişi", routeNote: "Körfez güney kıyısı boyunca" },
+  { name: "AHMED ADNAN SAYGUN SANAT MERKEZİ - T2", line: "T2", lat: 38.3970, lon: 27.0785, structures: "Ahmed Adnan Saygun Sanat Merkezi (AASSM) konser ve sergi salonları", routeNote: "Sanat ve kıyı aksında" },
+  { name: "GÜZELYALI - T2", line: "T2", lat: 38.4005, lon: 27.0935, structures: "Göztepe Vapur İskelesi, kıyı şeridi ve sahil rekreasyonu", routeNote: "Kıyı boyunca ilerlerken" },
+  { name: "GÖZTEPE - T2", line: "T2", lat: 38.4028, lon: 27.1024, structures: "Göztepe sahil aksı, kıyı spor/yürüyüş hattı ve semt dokusu", routeNote: "Sahil hattı üzerinde" },
+  { name: "SADIKBEY - T2", line: "T2", lat: 38.4088, lon: 27.1195, structures: "Kıyı boyu sokak dokusu ve sahil yürüyüş parkuru", routeNote: "Kıyı şeridini izlerken" },
+  { name: "KÖPRÜ - T2", line: "T2", lat: 38.4055, lon: 27.1112, structures: "Rayların kıvrıldığı kentsel geçiş noktası ve sahil bağlantısı", routeNote: "Kıyı geçişinde" },
+  { name: "KARANTİNA - T2", line: "T2", lat: 38.4125, lon: 27.1232, structures: "Karantina Vapur İskelesi, Körfez kıyısı ve kıyı taş hattı", routeNote: "Körfez kıyısı boyunca" },
+  { name: "KARATAŞ - T2", line: "T2", lat: 38.4152, lon: 27.1252, structures: "Tarihi Asansör, Dario Moreno Sokağı, Beth Israel Sinagogu ve Karataş-Varyant falez dokusu", routeNote: "Tarihi yamaç ve kıyı eşiğinde" },
+  { name: "KONAK İSKELE - T2", line: "T2", lat: 38.4182, lon: 27.1275, structures: "İzmir Saat Kulesi, Hükümet Konağı, Yalı Camii, Kemeraltı Çarşısı ve Konak İskele", routeNote: "Kentin tarihi ve ticari merkezinde" },
+  { name: "GAZİ BULVARI - T2", line: "T2", lat: 38.4318, lon: 27.1432, structures: "Kızlarağası Hanı, Hisar Camii, Basmane Garı, Agora Ören Yeri ve Çankaya aksı", routeNote: "Tarihi çarşı ve bulvar aksında" },
+  { name: "KÜLTÜRPARK - ATATÜRK LİSESİ - T2", line: "T2", lat: 38.4335, lon: 27.1455, structures: "Kültürpark, İzmir Enternasyonal Fuarı, İzmir Sanat ve İzmir Atatürk Lisesi", routeNote: "Fuar ve eğitim dokusu boyunca" },
+  { name: "HOCAZADE CAMİİ - T2", line: "T2", lat: 38.4265, lon: 27.1378, structures: "Hocazade Camii ve Kıbrıs Şehitleri Caddesi / Alsancak sosyal yaşam aksı", routeNote: "Alsancak merkezinde" },
+  { name: "ATATÜRK SPOR SALONU - T2", line: "T2", lat: 38.4352, lon: 27.1492, structures: "İzmir Atatürk Spor Salonu ve çevresindeki spor/fuar kompleksi", routeNote: "Spor ve fuar çevresinde" },
+  { name: "ALSANCAK GAR - T2", line: "T2", lat: 38.4386, lon: 27.1476, structures: "Tarihi Alsancak Garı, İzmir Limanı, Kordonboyu ve Atatürk Müzesi", routeNote: "Liman, gar ve Kordon hattında" },
+  { name: "ALSANCAK STADYUMU / HAVAGAZI - T2", line: "T2", lat: 38.4402, lon: 27.1548, structures: "Alsancak Mustafa Denizli Stadyumu ve Tarihi Havagazı Fabrikası", routeNote: "Şehitler Cd. / Liman Cd. geçişinde" },
+  { name: "ÜNİVERSİTE - T2", line: "T2", lat: 38.4402, lon: 27.1578, structures: "Yaşar Üniversitesi Kampüsü ve çevresindeki kentsel yerleşke", routeNote: "Üniversite aksında" },
+  { name: "HALKAPINAR - T2", line: "T2", lat: 38.4368, lon: 27.1638, structures: "Halkapınar aktarma merkezi, Meles Çayı havzası ve Halkapınar Su Fabrikası", routeNote: "Meles havzası ve aktarma düğümünde" },
+  { name: "ALAYBEY - T1", line: "T1", lat: 38.4548, lon: 27.1268, structures: "Alaybey İZBAN/kıyı aksı ve kuzey Körfez sahil şeridi", routeNote: "Körfezin kuzey kıyısında" },
+  { name: "KARŞIYAKA İSKELE - T1", line: "T1", lat: 38.4556, lon: 27.1168, structures: "Karşıyaka Çarşısı, Osman Bey Parkı, Zübeyde Hanım Anıt Mezarı ve Karşıyaka İskele", routeNote: "Karşıyaka kıyı ve çarşı merkezinde" },
+  { name: "NİKÂH SARAYI - T1", line: "T1", lat: 38.4562, lon: 27.1125, structures: "Karşıyaka Nikâh Sarayı ve kuzey sahil yürüyüş koridoru", routeNote: "Kuzey sahil hattı boyunca" },
+  { name: "YUNUSLAR - T1", line: "T1", lat: 38.4568, lon: 27.1095, structures: "Yunuslar kıyı parkı ve sahil bisiklet/koşu hattı", routeNote: "Kıyı şeridi üzerinde" },
+  { name: "BOSTANLI İSKELE - T1", line: "T1", lat: 38.4572, lon: 27.1065, structures: "Bostanlı Gün Batımı Terası, Yasemin Kafe, Bostanlı Rekreasyon Alanı ve Bostanlı İskele", routeNote: "Bostanlı sahil ve teras aksında" },
+  { name: "ÇARŞI - T1", line: "T1", lat: 38.4584, lon: 27.1035, structures: "Bostanlı çarşı dokusu ve gündelik yaşam sokakları", routeNote: "Bostanlı iç aksında" },
+  { name: "VİLAYET EVİ - T1", line: "T1", lat: 38.4594, lon: 27.1005, structures: "Vilayet Evi ve sahil rekreasyon hattı", routeNote: "Kıyı hattı boyunca" },
+  { name: "SELÇUK YAŞAR - T1", line: "T1", lat: 38.4612, lon: 27.0972, structures: "Selçuk Yaşar aksı ve kuzey kıyı mahalle dokusu", routeNote: "Kuzey sahil şeridinde" },
+  { name: "ATAKENT - T1", line: "T1", lat: 38.4638, lon: 27.0935, structures: "Atakent kıyı yerleşimi ve sahil yürüyüş/bisiklet hattı", routeNote: "Atakent kıyı aksında" },
+  { name: "BİLİM MÜZESİ - T1", line: "T1", lat: 38.4655, lon: 27.0910, structures: "Karşıyaka Bilim Müzesi deney ve eğitim merkezi", routeNote: "Bilim ve kıyı hattında" },
+  { name: "MUSTAFA KEMAL ATATÜRK SPOR SALONU - T1", line: "T1", lat: 38.4672, lon: 27.0885, structures: "Mustafa Kemal Atatürk Karşıyaka Spor Salonu, MaviBahçe ve Hilltown", routeNote: "Spor ve yaşam merkezi aksında" },
+  { name: "MAVİŞEHİR - T1", line: "T1", lat: 38.4688, lon: 27.0860, structures: "Mavişehir aktarma noktası ve T1 şube/ring bağlantı hattı", routeNote: "Mavişehir kavşağında" },
+  { name: "ÇEVREYOLU - T1 ŞUBE", line: "T1", lat: 38.4705, lon: 27.0825, structures: "Mavişehir şube hattı ve Çevreyolu bağlantı aksı", routeNote: "Şube hattı üzerinde" },
+  { name: "ATAŞEHİR - T1 ŞUBE", line: "T1", lat: 38.4722, lon: 27.0790, structures: "Ataşehir yerleşim dokusu ve şube hattı sonu", routeNote: "Ataşehir şube hattında" },
+  { name: "FLAMİNGO - T1/T3", line: "T1/T3", lat: 38.4735, lon: 27.0770, structures: "Sasalı Doğal Yaşam Parkı, İzmir Kuş Cenneti / Gediz Deltası eşiği ve T3 aktarması", routeNote: "Gediz Deltası ve Çiğli geçişinde" },
+  { name: "SEMRA AKSU - T3", line: "T3", lat: 38.4810, lon: 27.0695, structures: "Semra Aksu / Çiğli İZBAN aktarma ve Çiğli ring hattı", routeNote: "Çiğli ring hattında" },
+  { name: "ESKİ HAVAALANI - T3", line: "T3", lat: 38.4840, lon: 27.0640, structures: "Eski Havaalanı aksı ve Çiğli kentsel dokusu", routeNote: "Çiğli ovası ve ring hattında" },
+  { name: "YENİMAHALLE - T3", line: "T3", lat: 38.4875, lon: 27.0585, structures: "Yenimahalle yerleşim dokusu ve Çiğli ring güzergâhı", routeNote: "Çiğli ring aksında" },
+  { name: "ÇİĞLİ BÖLGE HASTANESİ - T3", line: "T3", lat: 38.4905, lon: 27.0525, structures: "Çiğli Eğitim ve Araştırma Hastanesi sağlık kompleksi", routeNote: "Kuzey sağlık aksında" },
+  { name: "ATA SANAYİ - T3", line: "T3", lat: 38.4925, lon: 27.0485, structures: "Ata Sanayi ve İAOSB üretim/sanayi bölgesi", routeNote: "Sanayi ve üretim kuşağında" },
+  { name: "KÂTİP ÇELEBİ ÜNİVERSİTESİ - T3", line: "T3", lat: 38.4945, lon: 27.0445, structures: "İzmir Kâtip Çelebi Üniversitesi (İKÇÜ) ve İAOSB üretim tesisleri", routeNote: "Üniversite ve sanayi ringinde" },
+  { name: "EVKA 5 - T3", line: "T3", lat: 38.4910, lon: 27.0405, structures: "Evka 5 mahalle dokusu ve Çiğli ring hattı", routeNote: "Çiğli ring güzergâhında" },
+  { name: "İAOSB NEDİM UYSAL LİSESİ - T3", line: "T3", lat: 38.4875, lon: 27.0375, structures: "İAOSB Nedim Uysal Lisesi ve organize sanayi eğitim aksı", routeNote: "İAOSB eğitim/üretim aksında" },
+  { name: "MUSTAFA KEMAL ATATÜRK BULVARI - T3", line: "T3", lat: 38.4845, lon: 27.0395, structures: "Mustafa Kemal Atatürk Bulvarı ve İAOSB ring hattı", routeNote: "Çiğli bulvar hattında" },
+  { name: "İAOSB MÜDÜRLÜĞÜ - T3", line: "T3", lat: 38.4815, lon: 27.0425, structures: "Atatürk Organize Sanayi Bölgesi (İAOSB) Müdürlüğü ve üretim tesisleri", routeNote: "İAOSB üretim merkezinde" },
+  { name: "KEMAL BAYSAK - T3", line: "T3", lat: 38.4785, lon: 27.0550, structures: "Kemal Baysak aksı ve Çiğli ring hattı", routeNote: "Çiğli ring bağlantısında" },
+  { name: "NİHAT KARAKARTAL - T3", line: "T3", lat: 38.4765, lon: 27.0640, structures: "Nihat Karakartal durağı ve Çiğli geçiş hattı", routeNote: "Çiğli iç aksında" },
+  { name: "NÂZIM HİKMET RAN - T3", line: "T3", lat: 38.4750, lon: 27.0715, structures: "Nâzım Hikmet Ran durağı ve Flamingo bağlantı hattı", routeNote: "Flamingo ring eşiğinde" }
 ];
 
 const THEME = {
-  paper: "#FFFFFF",
-  ink: "#111827",
-  mutedInk: "#4B5563",
-  canvasBg: "#E5E7EB",
-  stationBg: "#E5E7EB",
-  stationGrid: "#D1D5DB",
-  metroBlue: "#374151",
-  metroRed: "#E11D2E",
-  metroSilver: "#F3F4F6",
-  metroGlass: "#FFFFFF",
-  yellow: "#FFE600",
-  mint: "#0D9488",
-  orange: "#EA580C",
-  blue: "#374151",
-  red: "#E11D2E",
-  answerBg: "#DCFCE7",
-  displayFont: "Anton",
-  bodyFont: "Inter",
-  stroke: 3,
-  shadowOffset: 3.5
+  bgLightGray: "#E5E7EB",
+  gridDarkGray: "#CBD5E1",
+  gridMajorGray: "#94A3B8",
+  cardBg: "#FFFFFF",
+  panelBg: "#F8FAFC",
+  ink: "#1E293B",
+  mutedInk: "#475569",
+  borderCol: "#111827",
+  accentBlue: "#2563EB",
+  fontFamily: "Urbanist",
+  stroke: 2.5,
+  shadowOffset: 4
 };
 
-let notes = [
-  { place: "KONAK - M1", time: "18:20", text: "Konak İskelesi'nde gün batımına 10 dk kaldı! - Selin" },
-  { place: "ÜÇYOL - M1", time: "17:45", text: "Zıpır'ın Zeki Müren kartına bakıp Durak Defteri'ne not bıraktık :) - Mert" },
-  { place: "ALSANCAK GAR - T2", time: "16:10", text: "Vagon 2 çok sakin, kitap okumalık. - Ece" }
-];
-
-const MOD_OPTIONS = [
-  { key: "kesif", icon: "🧭", label: "KEŞİF", count: 4 },
-  { key: "kahve", icon: "☕", label: "KAHVE", count: 7 },
-  { key: "sohbet", icon: "💬", label: "SOHBET", count: 3 },
-  { key: "ritim", icon: "🎧", label: "RİTİM", count: 5 },
-  { key: "acele", icon: "⚡", label: "ACELE", count: 2 },
-  { key: "sakin", icon: "🌿", label: "SAKİN", count: 6 }
-];
-
-// Soldan sağa sıralama: VERA, HALİD, KEREM, OSMAN, ZIPIR, CANBERK
 const CHARS = [
   {
     category: "SANAT",
     name: "VERA",
-    focus: "RENK & İMAJ",
+    traits: ["İçe dönük", "Sezgisel", "Bohem"],
+    voiceGuide:
+      "İçe dönük, sezgisel ve bohem bir sanatçı gibi konuş; çekingen ama içten bir ton kullan. Asla 'sanat penceresinden bakınca' veya 'içe dönük, sezgisel, bohem bir gözle' gibi meta-ifadeler yazma; doğrudan kendi duygusal ve estetik sezginle konuş.",
     img: "vera.png",
     silImg: "vera_siluet.png",
-    color: "#A855F7",
-    accent: "#38BDF8",
-    icon: "🎨",
-    voiceLines: [
-      "Şey... şu akşam ışığının düşüşü çok sessiz, sanki birazdan bir resim olacakmış gibi.",
-      "Kalabalıkta öne çıkmayı pek sevmem ama şu duvarın rengi içimde bir şey kıpırdattı.",
-      "Belki çok yüksek sesle söylemem ama Körfez'in o yumuşak tonu bana hep uzak kıyıları fısıldar.",
-      "Küçük bir eskiz defterim var, genelde kimseye göstermem... ama buradaki gölgeler çok güzel.",
-      "Burada kendi hâlimde renklere bakıyorum; beş yol arkadaşım daha farklı seslerle hattın başka yerlerinde, sessizce duruyorlar.",
-      "Bazen tek bir kelime bile fazla gelir; sadece ışığın cama değdiği anı tutmak istersin.",
-      "Şehrin gürültüsü arasında kendi köşemi bulmak biraz zaman alıyor ama bulunca da bırakası gelmiyor.",
-      "İçimden bir his bu durağın birazdan farklı bir hikâye açacağını söylüyor... ya da sadece rüzgâr öyle esti.",
-      "Çizgilerim bazen titrek çıkar, belki biraz çekingenimdir; ama renklerim hiç yalan söylemez.",
-      "Ben kendi sessizliğimde bir iz bıraktım; beş arkadaşım daha başka tonlarla bu yolculuğun bir yerlerinde."
-    ],
-    trivia: [
-      { q: "İzmir'in kıyılarını ve akşam ışığını dizelerinde yaşatan ünlü şairimiz kimdir?", a: "Attilâ İlhan" },
-      { q: "Tarihi Asansör semtiyle özdeşleşen Akdeniz müziği sanatçısı kimdir?", a: "Dario Moreno" },
-      { q: "Konak'ta erken dönem İzmir fotoğrafçılık tarihine odaklanan kültür merkezi hangisidir?", a: "APİKAM / İzmir Fotoğrafhanesi" },
-      { q: "Alsancak'ta tarihi bir un fabrikasından dönüştürülen büyük kültür-sanat kompleksi hangisidir?", a: "İzmir Kültür Sanat Fabrikası" },
-      { q: "Konak Pier'in çelik konstrüksiyon tasarımında imzası bulunan ünlü Fransız mühendis kimdir?", a: "Gustave Eiffel" },
-      { q: "Kültürpark içinde yer alan ve İzmir'in çağdaş sanat sergilerine ev sahipliği yapan yapı hangisidir?", a: "Atlas Pavyonu" },
-      { q: "İzmir Devlet Opera ve Balesi'nin tarihi sahnesi olan Elhamra Sahnesi hangi semttedir?", a: "Konak (Millî Kütüphane Caddesi)" },
-      { q: "Karşıyaka sahilinde yer alan ve ünlü şairin adını taşıyan edebiyat müzesi hangisidir?", a: "Attilâ İlhan Şiir Müzesi" },
-      { q: "İzmir Büyükşehir Belediyesi'nin kent genelinde tasarım kültürünü buluşturduğu yıllık etkinlik dizisinin adı nedir?", a: "İyi Tasarım İzmir" },
-      { q: "Güzelyalı sahilinde yer alan ve büyük konserlere ev sahipliği yapan sanat merkezi hangisidir?", a: "Ahmed Adnan Saygun Sanat Merkezi (AASSM)" }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Etrafındaki yolculara bak; bugün en canlı rengi giyen kişinin rengini durakta ara!", a: "Renk avı dikkati ekrandan gerçek mekâna taşır." },
-      { q: "ÇEVREYE BAK: Bulunduğun alandaki en güçlü geometrik tekrarı (çizgi, kare veya kemer) bul.", a: "Mimari ritim şehir fotoğrafçılığının temelidir." },
-      { q: "ÇEVREYE BAK: Gözünü birkaç saniye kıs ve önündeki sahneyi sadece açık-koyu lekeler olarak gör.", a: "Ton değeri (valor) ayrımı görsel algıyı keskinleştirir." },
-      { q: "ÇEVREYE BAK: Yakınındaki bir yüzeyde zamanla oluşmuş doku, çatlak veya katman izini incele.", a: "Patina ve yüzey dokusu şehrin yaşanmışlığını anlatır." },
-      { q: "ÇEVREYE BAK: Etrafındaki tabelalarda kullanılan yazı karakterlerinin kalın ve ince kontrastına bak.", a: "Tipografi şehrin sessiz görsel dilidir." },
-      { q: "ÇEVREYE BAK: Şu an ışığın düştüğü en parlak nokta ile en derin gölge arasındaki geçişi izle.", a: "Kontrast bir sahneye derinlik ve dramatik etki katar." },
-      { q: "ÇEVREYE BAK: Çevrende iki tamamlayıcı rengin (örneğin mavi-turuncu veya kırmızı-yeşil) yan yana geldiği bir yer bul.", a: "Tamamlayıcı renkler birbirinin canlılığını artırır." },
-      { q: "ÇEVREYE BAK: Karşındaki bir pencere, cam veya metal yüzeydeki yansımayı bir tablo çerçevesi gibi izle.", a: "Yansımalar aynı anda iki farklı mekânı üst üste bindirir." },
-      { q: "ÇEVREYE BAK: Duraktaki insanların ellerindeki çanta, kitap veya kulaklık detaylarından bir karakter hikâyesi kur.", a: "Gözlemsel eskiz küçük nesnelerden karakter yaratır." },
-      { q: "ÇEVREYE BAK: Başını hafifçe yana eğ ve bulunduğun mekânın perspektif çizgilerinin nerede birleştiğine bak.", a: "Kaçış noktası bakış açısını değiştirdiğinde tamamen yenilenir." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bu durağın ışığı ve renkleri bir kare fotoğraf olsaydı nasıl bir ton paleti çıkardı? Gördüğün renkleri Durak Defteri'ne tek satır bırak.", a: "Defter'e bırakacağın kısa renk notu, bu istasyondaki anlık ışık izlenimini diğer yolcularla buluşturur." },
-      { q: "ORTAK AN & İZ: Şu an etrafındaki en sessiz ama en etkileyici görsel detayı yakala ve kendi kelimelerinle Defter'e not düş.", a: "Sessiz bir gözlem, kalabalık hattın ortasında ortak bir durak hikâyesine dönüşür." },
-      { q: "ORTAK AN & İZ: Bu duraktan geçen günün ışığı sana hangi rengi veya mevsimi hatırlattı? Durak Defteri'nde küçük bir imaj izi bırak.", a: "Kısa bir imaj notuyla bu durağın o anki atmosferini yolculuk defterine sabitleyebilirsin." },
-      { q: "ORTAK AN & İZ: Peronda veya vagonda yakaladığın küçük bir kontrast anını (ışık-gölge, eski-yeni, hareket-durgunluk) Defter'e yaz.", a: "İki zıt tonu veya detayı not düşmek, mekâna çok katmanlı bir bakış ekler." },
-      { q: "ORTAK AN & İZ: Bu durağa ait tek bir eskiz fikrin olsa neyi çizerdin? Fikrini Durak Defteri'ne kısa bir satır olarak bırak.", a: "Çizilmemiş bir eskizin fikri bile Defter'de ortak bir hayal gücü izi yaratır." },
-      { q: "ORTAK AN & İZ: Camdan yansıyan şehir parçaları bugün nasıl bir kolaj oluşturuyor? Yakaladığın yansımayı Defter'e kaydet.", a: "Hareketli yansımaları not etmek, pencere kenarındaki yolculuk anını görünür kılar." },
-      { q: "ORTAK AN & İZ: Duraktaki tabela, tipografi veya yüzey dokusu arasında gözüne çarpan ayrıntıyı tek cümleyle Defter'e ekle.", a: "Küçük görsel ayrıntılar, hattın günlük görsel günlüğünü zenginleştirir." },
-      { q: "ORTAK AN & İZ: Bu anın sessizliğine eşlik eden bir renk veya doku notu seç ve Durak Defteri'ne bırak.", a: "Kısa bir dokunsal veya görsel not, durağın o saatteki ruhunu taşır." },
-      { q: "ORTAK AN & İZ: Bugün bu durakta gördüğün en zarif veya beklenmedik ayrıntıyı bir notla yolculuk arşivine ekle.", a: "Durak Defteri'nde zaman ve istasyon bilgisiyle birlikte saklanır." },
-      { q: "ORTAK AN & İZ: Bu durağın duvarında veya ekranında görmeyi seveceğin görsel hissi tek cümleyle Durak Defteri'ne yaz.", a: "Tek satırlık bir izlenim bile hattın ortak defterine yeni bir ton katar." }
-    ]
+    color: "#7C3AED",
+    softBg: "#F3E8FF"
   },
   {
     category: "COĞRAFYA",
     name: "HALİD",
-    focus: "YÖN & TOPOGRAFYA",
+    traits: ["Sakin", "Gözlemci", "Yön bilgesi"],
+    voiceGuide:
+      "Sakin, gözlemci ve yön bilgesi bir gezgin gibi konuş; Körfez'in kıyısını, rüzgârı, falezleri ve toprağın yönünü dingin ve samimi bir dille anlat. Meta-etiket kullanma.",
     img: "halid.png",
     silImg: "halid_siluet.png",
-    color: "#38BDF8",
-    accent: "#FB923C",
-    icon: "🧭",
-    voiceLines: [
-      "Acele etme evlat, tren de gelir vapur da; şehir kendi hızında akınca daha iyi anlaşılır.",
-      "Yokuşun eğimi de kıyının düzlüğü de yerli yerinde; İzmir'in haritası insanı yormaz, yeter ki yönünü bil.",
-      "Beklemek her zaman kayıp değildir; soluklanırsın, etrafına bakarsın, aklın yerine gelir.",
-      "Körfez nerede duruyorsa kıble de oradadır; bu şehrin kıyısı insana hep sağlam bir dayanak verir.",
-      "İzler sırayla birikir evlat; diğer beş yol arkadaşım da şehrin başka rotalarında sabırla yerini alıyor.",
-      "İstasyon kalabalığı gelir geçer, asıl olan ayaklarının yere sağlam basması ve aceleye kapılmaması.",
-      "Her aktarma iki yakayı birbirine bağlar; hayat da biraz öyle, sabırla bağlandıkça bütünlenir.",
-      "Rüzgâr sert esse de kıyı çizgisi yerinden oynamaz; sen de kendi dengeni koru.",
-      "Durağın adı değişir, saat ilerler ama bu şehrin topografyası hep aynı güveni verir.",
-      "Benim rotam sakin ve net; diğer beş yolcunun izini de ağır ağır, keyfini çıkararak bulsun."
-    ],
-    trivia: [
-      { q: "Kadifekale (Pagos) yamaçlarından bakıldığında İzmir'in kıyı-iç kesim yükselti farkı nasıl bir siluet oluşturur?", a: "Körfeze bakan katmanlı bir doğal amfi silueti." },
-      { q: "Gediz Nehri'nin taşıdığı alüvyonlar İzmir kıyılarında hangi yaşam alanlarını besler?", a: "Kuş cennetleri, sazlıklar ve kıyı sulak alanlarını." },
-      { q: "İzmir Körfezi'ni kuzey ve güney kıyıları boyunca birleştiren deniz ulaşımı hangi iki ana yakayı bağlar?", a: "Karşıyaka/Bostanlı kuzey kıyısı ile Konak/Alsancak/Üçkuyular güney kıyısını." },
-      { q: "İzmir'in güneybatısında yer alan ve yarımada coğrafyasıyla bilinen rüzgârlı bölge hangisidir?", a: "Urla - Çeşme - Karaburun Yarımadası." },
-      { q: "T1 ve T2 tramvay hatlarının büyük bölümünün kıyıya paralel ilerlemesinin temel coğrafi avantajı nedir?", a: "Düz kıyı şeridi sayesinde yüksek erişilebilirlik ve kesintisiz görüş hattı." },
-      { q: "İzmir'i kuzeyden çevreleyen ve zirvesinde Karagöl'ü barındıran dağ kütlesi hangisidir?", a: "Yamanlar Dağı." },
-      { q: "İzmir'in doğusunda yükselen ve zengin bitki örtüsüyle bilinen millî park statüsündeki dağ hangisidir?", a: "Spil Dağı." },
-      { q: "Tarihi Asansör yapısının inşa edilme nedeni hangi coğrafi engeli aşmaktı?", a: "Mithatpaşa Caddesi ile Halil Rıfat Paşa semti arasındaki dik falez yükselti farkını." },
-      { q: "İzmir Körfezi'nin iç, orta ve dış körfez olarak ayrılmasında belirleyici olan coğrafi unsur nedir?", a: "Kıyı girinti-çıkıntıları, derinlik değişimi ve burun daralmaları." },
-      { q: "M1 metro hattının Üçyol'dan Narlıdere yönüne uzanırken izlediği güzergâh hangi kıyı aksına paraleldir?", a: "Güney Körfez kıyı hattına." }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Şu an yüzün hangi yöne dönük? Denizin (Körfez'in) ne tarafta kaldığını parmağınla işaret et!", a: "İzmir'de yön bulmanın en doğal pusulası Körfez'dir." },
-      { q: "ÇEVREYE BAK: Bulunduğun noktanın deniz seviyesine yakın düz bir kıyı mı yoksa yamaç eteği mi olduğunu hisset.", a: "İzmir sokakları kıyı düzlüğünden hızla sırtlara tırmanır." },
-      { q: "ÇEVREYE BAK: Güneşin gökyüzündeki konumuna bakarak doğu-batı hattını zihninde çiz.", a: "Güneşin açısı günün her saatinde doğal yön tayini sağlar." },
-      { q: "ÇEVREYE BAK: Çevrendeki yönlendirme tabelalarında adı geçen en uzak semti bul ve mesafesini tahmin et.", a: "Durak tabelaları şehrin makro ölçeğini zihinde canlandırır." },
-      { q: "ÇEVREYE BAK: Etrafındaki yollarda araç ve yaya akışının hangi eksende yoğunlaştığını izle.", a: "Kıyıya paralel arterler İzmir'in ana ulaşım omurgasını oluşturur." },
-      { q: "ÇEVREYE BAK: Bulunduğun yerden ufuk çizgisini veya en yüksek tepe siluetini seçmeye çalış.", a: "Kadifekale ve Yamanlar siluetleri İzmir'in doğal nirengi noktalarıdır." },
-      { q: "ÇEVREYE BAK: Yakınındaki bir kavşak veya aktarma noktasında kaç farklı ulaşım türünün kesiştiğini say.", a: "Çok modlu aktarma noktaları kent coğrafyasının düğüm yerleridir." },
-      { q: "ÇEVREYE BAK: Kaldırım ve zemin eğiminin su akışını hangi yöne doğru yönlendirdiğine bak.", a: "Kent içi eğimler her zaman en yakın kıyı veya dere yatağına iner." },
-      { q: "ÇEVREYE BAK: Şu an bulunduğun semtin komşu iki semtini gözünü kapatmadan yönleriyle eşleştir.", a: "Zihinsel harita kurmak şehirle bağ kurmayı güçlendirir." },
-      { q: "ÇEVREYE BAK: Vapur düdüğü, martı sesi veya deniz kokusu ulaşıyorsa kıyının ne kadar yakın olduğunu ölç.", a: "Kıyı etkisi İzmir'de birkaç sokak içeriye kadar hissedilir." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bu duraktan inince hangi yöne adım atmak senin için en doğal rota? Rota notunu Durak Defteri'ne bırak.", a: "Kendi yön ve rota izlenimini Defter'e yazarak hattın güncel haritasına katkı sunabilirsin." },
-      { q: "ORTAK AN & İZ: Bulunduğun durağın kıyıya, yokuşa veya aktarmaya yakınlığını nasıl hissettin? Kısa bir mekân notu düş.", a: "Durak Defteri'nde istasyon ve saat bilgisiyle birlikte kalıcı bir iz bırakır." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta yolculuk ederken hangi yaka veya semt aklına geldi? Defter'e tek satır ekle.", a: "Yakalar ve semtler arası çağrışımlar, şehrin zihinsel haritasını paylaşılır kılar." },
-      { q: "ORTAK AN & İZ: Bu durakta beklerken yöne dair yakaladığın en net farkındalığı Durak Defteri'ne kaydet.", a: "Sakin bir yön gözlemi, aceleyle geçen yolculuğa kısa bir duraklama ekler." },
-      { q: "ORTAK AN & İZ: Bir sonraki aktarma veya durak için kendine küçük bir rota notu bırak ve Defter'e yaz.", a: "Kendi rotana düşeceğin küçük bir not, yolculuğu daha bilinçli kılar." },
-      { q: "ORTAK AN & İZ: İzmir'in kıyı düzlüğüyle tepeleri arasındaki bu geçişte nasıl bir his var? Durak Defteri'ne not et.", a: "Coğrafi geçiş hissini kelimelere dökmek mekân algısını derinleştirir." },
-      { q: "ORTAK AN & İZ: Bugün bu durakta yavaşlamak mı daha iyi geldi, yoksa hızlı ilerlemek mi? Durak Defteri'nde işaretle.", a: "Notunla birlikte günün temposunu ve modunu kaydedebilirsin." },
-      { q: "ORTAK AN & İZ: Bu istasyonun haritadaki yeri sana hangi komşu noktayı hatırlatıyor? Kısa bir çağrışım bırak.", a: "Durak Defteri'ndeki son izler arasında yerini alır." },
-      { q: "ORTAK AN & İZ: Bugünkü yolculuğunda yönünü en çok ne belirledi: saat mi, hava mı, merak mı? Defter'e yaz.", a: "Tek cümlelik bir yön notu bile yolculuğun özetini çıkarır." },
-      { q: "ORTAK AN & İZ: Bu duraktan geçen bir sonraki yolcu için küçük bir yön veya durak notu bırak.", a: "Durak Defteri'nde bırakılan notlar hattın ortak hafızasını büyütür." }
-    ]
+    color: "#0284C7",
+    softBg: "#E0F2FE"
   },
   {
     category: "BİLİM",
     name: "KEREM",
-    focus: "İMBAT & DOĞA İZİ",
+    traits: ["Meraklı", "Esprili", "Analitik"],
+    voiceGuide:
+      "Meraklı, esprili ve analitik bir araştırmacı gibi konuş; çevredeki yapının veya doğanın ardındaki mantığı, gözlemi ve mühendislik/ekoloji ayrıntısını tatlı bir espriyle anlat. Meta-etiket kullanma.",
     img: "kerem.png",
     silImg: "kerem_siluet.png",
-    color: "#22C55E",
-    accent: "#FFE600",
-    icon: "🔬",
-    voiceLines: [
-      "Hava akımı buradan başka açıyla giriyor; notuma 0,4 derecelik bir şerh düşeyim, bilimsel ciddiyet şart.",
-      "Çatlak betonun arasından çıkan o minik yeşil ot tamamen plan dışı bir başarı; saygım arttı.",
-      "İmbat rüzgârı saatine sadık, ben sadık değilim ama ölçüm defterim son derece sadık.",
-      "Körfez suyundaki en ufak ton farkı bile tesadüf değil; gözümün üstünde kaş var, suyun üstünde akıntı.",
-      "Ben burada milimetrik hava ve doğa izi sürüyorum; diğer beş arkadaşım da hattın başka yerlerinde kendi verisini topluyor.",
-      "Şu istasyon aydınlatmasının titremesini bir tek ben mi fark ettim, yoksa gözüm fazla mı keskin?",
-      "Termometrem yok ama içimdeki sensör buranın esintisini çoktan etiketledi.",
-      "Gözlem dediğin aceleye gelmez; önce bakarsın, sonra not alırsın, sonra da kendi kendine gülümsersin.",
-      "Dışarıda rüzgâr yön değiştiriyor olabilir, benim espri kalitemin yönü ise tamamen keyfime bağlı.",
-      "Bu duraktaki izi tam kaydettim; hattın geri kalan beş meraklısı da başka noktalarda kendi hesabını tutuyor."
-    ],
-    trivia: [
-      { q: "Ödemiş çevresinde volkanik zeminlerde tanımlanan endemik göbek otu türünün adı nedir?", a: "İzmir göbek otu (Umbilicus choripetalus)." },
-      { q: "Adını doğrudan İzmir'den alan endemik soğanlı bitki türünün bilimsel adı nedir?", a: "Allium izmirense." },
-      { q: "İzmir Körfezi vapur rotalarında rüzgâr ve akıntıyı okumak hangi fizik alanıyla ilgilidir?", a: "Akışkanlar mekaniği ve meteoroloji." },
-      { q: "İzmir'e özgü olan ve sığ, tuzcul/kumlu kıyı alanlarında yetişen endemik sığırkuyruğu türünün adı nedir?", a: "İzmir sığırkuyruğu (Verbascum smyrnaeum)." },
-      { q: "İzmir Körfezi'nin yaz öğleden sonraları serinlemesini sağlayan yerel deniz melteminin adı nedir?", a: "İmbat rüzgârı." },
-      { q: "Çamaltı Tuzlası ve Gediz Deltası'nda suyun buharlaşmasıyla kristalleşen temel mineral nedir?", a: "Sodyum klorür (deniz tuzu)." },
-      { q: "Yamanlar Dağı çevresindeki volkanik kayaçların temel jeolojik kökeni nedir?", a: "Neojen dönem volkanizması (andezit ve dasit kayaçlar)." },
-      { q: "İzmir Kuş Cenneti'nde flamingoların pembe rengini almasını sağlayan besin zinciri unsuru nedir?", a: "Karotenoid zengini su kabukluları ve algler." },
-      { q: "Balçova ve Seferihisar çevresindeki sıcak su kaynakları hangi yerbilim enerjisine örnektir?", a: "Jeotermal enerji." },
-      { q: "Tramvay ve metro hatlarının kent içi karbon salımını düşürmesindeki temel fiziksel etken nedir?", a: "Yüksek yolcu kapasitesi ve elektrikli raylı çekiş verimliliği." }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Başını kaldır ve istasyondaki esintiyi hisset. Rüzgâr denizden mi tepelerden mi esiyor?", a: "İzmir'in imbat rüzgârı kent içi hava koridorlarını belirler." },
-      { q: "ÇEVREYE BAK: Bulunduğun yerdeki yapay ışık ile gün ışığının nerede kesiştiğine dikkat et.", a: "Yeraltı ve açık hat geçişleri ışık algısını anında değiştirir." },
-      { q: "ÇEVREYE BAK: Etrafındaki taş, metal ve cam yüzeylerin hangisi ortam ısısını daha soğuk tutuyor?", a: "Isı iletkenliği farklı malzemeler aynı durakta farklı his verir." },
-      { q: "ÇEVREYE BAK: Peron veya durak çevresinde rüzgârla hareket eden en küçük nesneyi bul.", a: "Hava akımları gözle görünmese de nesneler üzerinden okunabilir." },
-      { q: "ÇEVREYE BAK: Yakınındaki bir ağaç, saksı veya yeşil dokuya bak; yaprakları güneşe nasıl dönmüş?", a: "Bitkiler gün ışığı açısına göre yönelim (fototropizm) gösterir." },
-      { q: "ÇEVREYE BAK: Tren veya tramvay yaklaşırken raylardan gelen titreşimi ayak tabanında hisset.", a: "Ses dalgaları katı raylarda havadakinden çok daha hızlı ilerler." },
-      { q: "ÇEVREYE BAK: Gökyüzüne bakabildiğin açıdan bulutların hareket yönünü ve hızını gözlemle.", a: "Üst atmosfer rüzgârı yer seviyesindeki esintiden farklı yönde olabilir." },
-      { q: "ÇEVREYE BAK: İstasyon tavanı veya gölgelik tasarımının hava sirkülasyonunu nasıl yönlendirdiğine bak.", a: "Açık açıklıklar sıcak havanın yükselip tahliye olmasını sağlar." },
-      { q: "ÇEVREYE BAK: Çevrendeki su birikintisi, sulama izi veya nemli bir yüzeyde yansıma açısını incele.", a: "Işığın geliş ve yansıma açısı baktığın noktaya göre değişir." },
-      { q: "ÇEVREYE BAK: Bugün üzerinde taşıdığın en doğal malzemeyi (pamuk, ahşap, taş, deri) fark et.", a: "Gündelik eşyalarımız doğadaki ham maddelerin izini taşır." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bu duraktaki rüzgârı veya esintiyi tek bir kelimeyle tarif etsen ne yazardın? Notunu Durak Defteri'ne bırak.", a: "Kısa bir hava/esinti notu, durağın o anki fiziksel hissini diğer yolcularla paylaşır." },
-      { q: "ORTAK AN & İZ: Körfez'den gelen serinliği mi, yoksa durağın içindeki ışık-gölge değişimini mi daha çok fark ettin? Defter'e yaz.", a: "Kendi gözlemini Defter'e not düşerek bu istasyona bilimsel bir merak izi bırak." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta gördüğün en dikkat çekici doğa veya hava detayını Durak Defteri'ne kaydet.", a: "Saat ve durak bilgisiyle birlikte küçük bir saha notu oluşturur." },
-      { q: "ORTAK AN & İZ: Bu duraktan dışarı çıktığında ilk hangi yöne doğru hava almayı seçerdin? İzlenimini Defter'e ekle.", a: "Hava akımı ve yön tercihi, günün rota notlarına renk katar." },
-      { q: "ORTAK AN & İZ: İstasyon kalabalığının içinde sessizce yakaladığın o küçük detayı not al ve Defter'e bırak.", a: "Kısa bir cümle bile Durak Defteri'nde hatırlanacak bir kayıt olur." },
-      { q: "ORTAK AN & İZ: Bugün bu durağın havası sana sakinlik mi verdi, hareket mi? Gözlemini Defter'e yaz.", a: "Defterdeki mod seçimiyle birlikte anlık ortam hissini tamamlar." },
-      { q: "ORTAK AN & İZ: Raylardan geçen aracın titreşimi ve rüzgâr birleşince nasıl bir his bıraktı? Durak Defteri'ne not et.", a: "Duyusal saha notlarını Defter'de biriktirebilirsin." },
-      { q: "ORTAK AN & İZ: Bu istasyonda günün şu saatine ait en doğru doğa/ortam gözlemin nedir? Defter'e kaydet.", a: "Saat etiketiyle kaydedilen not, durağın günlük nabzını tutar." },
-      { q: "ORTAK AN & İZ: Yanındaki boş koltuk veya peron köşesi bugün nasıl bir sahne kuruyor? Notunu bırak.", a: "Kendi kelimelerinle kısa bir durak gözlemi ekleyebilirsin." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta bırakacağın tek bir doğa veya mekân notu ne olurdu? Durak Defteri'ne yaz.", a: "Durak Defteri'nden hemen kaydedip hattın akışına ekleyebilirsin." }
-    ]
+    color: "#15803D",
+    softBg: "#DCFCE7"
   },
   {
     category: "TARİH",
     name: "OSMAN",
-    focus: "KATMAN & HAFIZA",
+    traits: ["Ağırbaşlı", "Bilge", "Katmanlı"],
+    voiceGuide:
+      "Ağırbaşlı, bilge ve katmanlı düşünen bir tarihçi gibi konuş; bulunduğun semtin geçmişteki izlerini ve taşların/sokakların katmanlarını vakur ama samimi bir dille aktar. Meta-etiket kullanma.",
     img: "osman.png",
     silImg: "osman_siluet.png",
-    color: "#EF4444",
-    accent: "#FFE600",
-    icon: "🏛️",
-    voiceLines: [
-      "Bugünün betonunun altında eski limanların, çarşıların ve yüzyıllık adımların ağır bir yankısı vardır.",
-      "Zaman herkes için aynı hızda akar ama şehrin hafızası kendi hikâyesini hiç unutmaz.",
-      "Bir taş basamağa dokunduğunda yalnızca bugünü değil, o taşı oraya koyan çağın ağırlığını da hissedersin.",
-      "Kemeraltı'nın kıvrımlı yolları eski iç limanın kıyısını takip eder; geçmiş bazen tam ayaklarının altındadır.",
-      "Bu hafıza katmanı tek başına anlatılmaz; beş farklı bakış daha bu yolculuğun başka duraklarında söz alıyor.",
-      "Her şehir kendi efsanesini taşır; İzmir'inki denizle tepelerin arasındaki o kadim buluşmada saklıdır.",
-      "Acele edenler yalnızca tabelaları görür, durup dinleyenler ise duvarların ne anlattığını duyar.",
-      "Saat Kulesi'nin gölgesinden geçen her adım, bu liman kentinin bitmeyen defterine bir satır ekler.",
-      "İnsan unutur, kalabalık dağılır ama eski bir güzergâhın ruhu yerini daima korur.",
-      "Tarih perdesini araladın; diğer beş yol arkadaşım da şehrin başka yüzlerini kendi vakitlerinde anlatıyor."
-    ],
-    trivia: [
-      { q: "Antik Smyrna'nın kalbinde yer alan ve Roma depremi sonrası yeniden inşa edilen kamusal alan neresidir?", a: "İzmir Agorası." },
-      { q: "İzmir Agorası'nın 2020'de UNESCO Dünya Mirası Geçici Listesi'ne giren başlığı nedir?", a: "İzmir Tarihi Liman Kenti." },
-      { q: "Konak Meydanı'nın simgesi olan İzmir Saat Kulesi hangi yıl inşa edilmiştir?", a: "1901 (II. Abdülhamid'in tahta çıkışının 25. yılı anısına)." },
-      { q: "Antik Smyrna'nın ilk yerleşim katmanlarının bulunduğu Bayraklı'daki arkeolojik alanın adı nedir?", a: "Eski Smyrna (Tepekule Höyüğü)." },
-      { q: "Kemeraltı Çarşısı'nın kıvrımlı ana caddesi olan Anafartalar Caddesi'nin bu şekli almasının tarihsel nedeni nedir?", a: "Zamanla dolan eski antik iç limanın kıyı çizgisini takip etmesi." },
-      { q: "18. yüzyılda inşa edilen ve Kemeraltı'ndaki en görkemli Osmanlı ticaret yapılarından biri olan han hangisidir?", a: "Kızlarağası Hanı." },
-      { q: "İzmir'in kurtuluş günü olarak her yıl kutlanan tarih hangisidir?", a: "9 Eylül 1922." },
-      { q: "Basmane Garı'nın açıldığı 19. yüzyıl ortasında İzmir'i iç Batı Anadolu'ya bağlayan hat hangisiydi?", a: "İzmir - Kasaba (Turgutlu) Demiryolu." },
-      { q: "Kemeraltı girişinde yer alan ve 16. yüzyıl sonuna tarihlenen ünlü cami hangisidir?", a: "Hisar Camii." },
-      { q: "İzmir Arkeoloji ve Tarih Müzesi'nin en bilinen antik eserlerinden biri hangi döneme/kültüre aittir?", a: "Antik Smyrna ve Roma dönemi heykel ve kabartmaları." }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Bastığın zemine bak ve bu hattın yüzlerce yıl önce kervanların geçtiği bir ticaret yolu olduğunu hayal et.", a: "Her modern durak eski bir güzergâhın üzerindedir." },
-      { q: "ÇEVREYE BAK: Çevrendeki yapılarda eski taş işçiliği ile modern cam/betonun yan yana geldiği bir nokta ara.", a: "İzmir mimarisi farklı yüzyılların yan yana durduğu bir kolajdır." },
-      { q: "ÇEVREYE BAK: Bulunduğun durak veya semt adının kökenini düşün; eski bir meslek, yapı veya kişiden mi geliyor?", a: "Yer adları şehrin sözlü tarih arşividir." },
-      { q: "ÇEVREYE BAK: Yakınındaki bir saat, tabela veya anıtsal detaya bak; zamanın bu meydanda nasıl aktığını hisset.", a: "Kamusal meydanlar ortak zaman hafızası yaratır." },
-      { q: "ÇEVREYE BAK: Etrafındaki insanların buluşma biçimlerine bak; yüzyıllar önce de bu aksta insanlar birbirini bekliyordu.", a: "Buluşma noktaları yüzyıllar değişse de aynı kalır." },
-      { q: "ÇEVREYE BAK: Çevrende kemer, sütun, ferforje balkon veya ahşap cumba izi taşıyan bir cephe fark et.", a: "Levanten ve Osmanlı mimari izleri ara sokaklarda yaşamaya devam eder." },
-      { q: "ÇEVREYE BAK: Şu an taşıdığın bir anahtar, para veya kitap gibi nesnenin yüzyıl önceki halini zihninde canlandır.", a: "Gündelik nesnelerin evrimi toplumsal tarihi anlatır." },
-      { q: "ÇEVREYE BAK: Yolun veya rayın doğrultusuna bak; kervanlar ve eski trenler de aynı doğal geçitleri kullanıyordu.", a: "Ulaşım hatları coğrafyanın sunduğu kadim koridorları izler." },
-      { q: "ÇEVREYE BAK: Duraktaki bir panoda veya haritada eski liman hattının bugün nerede kaldığını tahmin et.", a: "Bugünkü Kemeraltı'nın büyük bölümü bir zamanlar denizdi." },
-      { q: "ÇEVREYE BAK: Etrafındaki sesleri dinle ve bunların üzerine bir pazar yeri veya tren düdüğü yankısı ekle.", a: "İşitsel hafıza mekânı zaman içinde canlandırır." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bu durakta zamanın üst üste binen hangi katmanını hissettin? Hafıza notunu Durak Defteri'ne bırak.", a: "Kısa bir hafıza notu, günümüzün durağına geçmişin katmanını ekler." },
-      { q: "ORTAK AN & İZ: Bugün bu noktadan geçen adımların ardında nasıl bir kent hikâyesi canlandı? Defter'e yaz.", a: "Kendi kelimelerinle bir satır yazıp hattın güncel defterine ekleyebilirsin." },
-      { q: "ORTAK AN & İZ: Bu durağın adını duyunca akla ilk gelen eski bir İzmir sahnesini Durak Defteri'ne not et.", a: "Küçük bir tarihsel çağrışım, yolculuğa derinlik katar." },
-      { q: "ORTAK AN & İZ: Bugün bu durakta zaman hızlı mı aktı, yoksa biraz durulmuş gibi mi geldi? Defter'e kaydet.", a: "Anlık zaman algısını not düşerek bu durağın izini bırak." },
-      { q: "ORTAK AN & İZ: Eski bir liman veya çarşı hattının yakınındayken bugünkü görüntüde ne dikkat çekici? Defter'e yaz.", a: "Gözlemini kısa bir cümleyle Durak Defteri'ne ekleyebilirsin." },
-      { q: "ORTAK AN & İZ: Bu durağa bırakacağın küçük tarih veya hafıza notu ne olurdu? Durak Defteri'ne bırak.", a: "Saat etiketiyle birlikte yolculuk arşivinde yerini alır." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta gördüğün en kalıcı kent ayrıntısını tek cümlede Durak Defteri'ne özetle.", a: "Defterdeki son izler arasında görünür olur." },
-      { q: "ORTAK AN & İZ: Bu durakta bekleyenlerin arasında geçmişin hangi küçük yankısını sezdin? Not düş.", a: "Kısa bir notla ortak yolculuk defterine katkı sağlayabilirsin." },
-      { q: "ORTAK AN & İZ: Bugün bu semte dair aklında kalan en net hatıra veya izlenimi Durak Defteri'ne yaz.", a: "Kolayca kaydedip günün akışına ekleyebilirsin." },
-      { q: "ORTAK AN & İZ: Bu durağın bugünkü hâline bırakacağın tek satırlık zaman notunu Defter'e bırak.", a: "Şehrin güncel hafızasına senin imzanla eklenir." }
-    ]
+    color: "#B91C1C",
+    softBg: "#FEE2E2"
   },
   {
     category: "POP",
     name: "ZIPIR",
-    focus: "RİTİM & ŞEHİR HAVASI",
+    traits: ["Neşeli", "Enerjik", "Meraklı"],
+    voiceGuide:
+      "Neşeli, enerjik ve meraklı bir sokak gezgini gibi konuş; çevredeki hareketi, gündelik hayatı, çarşı/cadde enerjisini canlı ve sıcak bir dille anlat. Meta-etiket kullanma.",
     img: "zipir.png",
     silImg: "zipir_siluet.png",
-    color: "#D946EF",
-    accent: "#FFE600",
-    icon: "⭐",
-    voiceLines: [
-      "Hop, geldik! Rayların temposu tuttu mu durakta bile sahne kurulur, kimse sıkılmasın!",
-      "Bir elde çay, diğer elde ritim — şu vagonun enerjisini iki saniyede yukarı çekerim!",
-      "Sessiz durmak bana göre değil; selam ver, göz kırp, devam et, hayat zaten hızlı akıyor!",
-      "Gevrek çıtırtısı bile bu şehirde ayrı bir nakarat, duyamayana bir daha çalalım!",
-      "Tek kişilik şov kesmez tabii; beş kafadarım daha farklı durak ve vagonlarda sahneyi kızıştırıyor!",
-      "Kulaklıktan taşan baslarla tramvay rayları aynı anda vuruyorsa gün boşa gitmemiş demektir!",
-      "Şehrin en parlayan anı tam şu an, gözünü kırparsan kaçırırsın, benden söylemesi!",
-      "Modun düşükse dert etme, iki durak sonra ritmi buluruz — ben hep buradayım!",
-      "Her köşede ayrı bir hikâye dönüyor, ben de tam ortasında el sallıyorum!",
-      "Beni yakaladın ama arka tarafta beş renkli karakter daha var, gözün açık olsun!"
-    ],
-    trivia: [
-      { q: "Zeki Müren'in İzmir Fuarı sahne enerjisi bugün bu metro durağına inse ilk ne derdi?", a: "'Bu tünelde spot ışığı yok ama kalpler parlıyor!'" },
-      { q: "İzmir'de vapurda gevrek ve çay eşliğinde yapılan molanın en ikonik anı hangisidir?", a: "Körfez rüzgârına karşı ilk yudum anı!" },
-      { q: "İzmir Enternasyonal Fuarı'nın geleneksel olarak ev sahipliği yaptığı ikonik park hangisidir?", a: "Kültürpark." },
-      { q: "İzmir mutfağında 'kumru' sandviçinin geleneksel ekmeğine rengini ve dokusunu veren malzeme nedir?", a: "Nohut mayası ve bol susam." },
-      { q: "İzmir'de simide 'gevrek', çekirdeğe 'çiğdem' denmesi şehrin hangi kültürel özelliğini yansıtır?", a: "Kendine özgü yerel kent ağzı ve gündelik yaşam kültürünü." },
-      { q: "Sezen Aksu'nun büyüdüğü ve şarkılarına ilham veren İzmir semti hangisidir?", a: "Üçkuyular / Göztepe çevresi." },
-      { q: "İzmir'in sevilen rock gruplarından Vega ve Model gibi isimlerin beslendiği sahne kültürü hangi semtte yoğunlaşmıştır?", a: "Alsancak ve Bornova canlı müzik sahneleri." },
-      { q: "Sabahın erken saatlerinde fırından çıkan boyozun yanında İzmir'de en klasik eşlikçi nedir?", a: "Fırınlanmış yumurta ve demli çay." },
-      { q: "İzmir Körfezi'nde nostaljik gezi turları da yapan emektar vapurlardan birinin adı nedir?", a: "Bergama Vapuru." },
-      { q: "Kordon'da gün batımında çimleri doldurma/oturma ritüelinin en vazgeçilmez iki eşlikçisi nedir?", a: "Çiğdem ve sohbet." }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Kulaklığını 10 saniyeliğine çıkar ve istasyonun ayak sesi, anons ve ray ritmini dinle.", a: "Her istasyonun kendine özgü bir şehir ritmi vardır." },
-      { q: "ÇEVREYE BAK: Çevrendeki en enerjik yürüyen veya gülümseyen yolcuyu fark et ve modunu yükselt.", a: "Pozitif beden dili kalabalıkta bile hızla yayılır." },
-      { q: "ÇEVREYE BAK: Kapı açılma-kapanma uyarısı ile adım sesleri arasında kendine gizli bir müzik ritmi kur.", a: "Gündelik şehir sesleri doğal bir perküsyon oluşturur." },
-      { q: "ÇEVREYE BAK: Etrafındaki vitrin, afiş veya ekranlarda gözüne çarpan en iddialı kelimeyi seç.", a: "Şehir afişleri anlık ruh halini yakalayan sloganlarla doludur." },
-      { q: "ÇEVREYE BAK: Vagonda veya durakta insanların en çok hangi yöne baktığını gözlemle.", a: "Ortak odak noktası mekânın enerjisini belirler." },
-      { q: "ÇEVREYE BAK: Çevrendeki bir ayakkabı, çanta veya aksesuar detayından 80'ler/90'lar havası yakala.", a: "Retro detaylar sokak modasında her zaman geri döner." },
-      { q: "ÇEVREYE BAK: Camdan dışarı akıp giden şehir ışıklarını bir klip sahnesi gibi izle.", a: "Hareket halindeki şehir görüntüsü anlık sinematik etki yaratır." },
-      { q: "ÇEVREYE BAK: Durakta bekleyenlerin bekleme stillerine bak; kim sabırsız, kim tamamen keyfinde?", a: "Bekleme biçimleri şehrin temposunu ele verir." },
-      { q: "ÇEVREYE BAK: Çevrende sıcak bir içecek ya da gevrek paketi taşıyan birini görürsen günün saatini tahmin et.", a: "Sokak lezzetleri İzmir'in biyolojik saatidir." },
-      { q: "ÇEVREYE BAK: Bugün kendi kıyafetindeki veya eşyandaki en 'sahne ışığı' detayı bul.", a: "Küçük bir detay bile günlük enerjiyi değiştirir." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bu durağın şu anki temposunu tek bir satırla yakalasan ne yazardın? Durak Defteri'ne bırak.", a: "Defter'de hem ritim modunu işaretleyip hem kısa notunu bırakabilirsin." },
-      { q: "ORTAK AN & İZ: Şu an kulağında çalan veya kafanda dönen şarkıyla bu durağın havası uyuştu mu? Defter'e yaz.", a: "Günün ritim izini kısa bir notla Durak Defteri'ne ekle." },
-      { q: "ORTAK AN & İZ: Peron kalabalığı içinde en dikkat çekici enerji kıvılcımı nereden geliyor? Notunu bırak.", a: "Kendi gözlemini Defter'e yazarak bu ana bir iz bırak." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta yakaladığın en neşeli veya canlı anı Durak Defteri'ne kaydet.", a: "Defter'i açıp kısa bir yolculuk notu bırakabilirsin." },
-      { q: "ORTAK AN & İZ: Vagon kapısı açıldığında içeri giren ilk rüzgâr ve ses nasıl bir tempo verdi? Defter'e yaz.", a: "Anlık şehir havasını kelimelere döküp Defter'e ekle." },
-      { q: "ORTAK AN & İZ: Bu durakta günün hangi enerjisi baskın: acele mi, keyif mi, merak mı? Notunu bırak.", a: "Notunu bırakarak bu durağın o anki ruhunu kaydet." },
-      { q: "ORTAK AN & İZ: Bugün bu hatta kendi modunu iki kelimede özetlesen ne olurdu? Durak Defteri'ne ekle.", a: "Kısa notun Durak Defteri'nde son izler arasında yer alır." },
-      { q: "ORTAK AN & İZ: Duraktaki hareketliliğe bakınca aklına gelen ilk şehir sahnesini Defter'e yaz.", a: "Kendi kelimelerinle bir durak izi bırak." },
-      { q: "ORTAK AN & İZ: Bugün yolculuğunun en parlayan anını tek cümlede topla ve Durak Defteri'ne bırak.", a: "Defter'den hemen kaydedip hattın akışına katabilirsin." },
-      { q: "ORTAK AN & İZ: Bu duraktan geçerken geride bırakmak istediğin kısa bir selam notunu Defter'e yaz.", a: "Defter'e bırakacağın not diğer yolculara gülümseme bırakır." }
-    ]
+    color: "#C026D3",
+    softBg: "#FAE8FF"
   },
   {
-    category: "TEMPO",
+    category: "SPOR",
     name: "CANBERK",
-    focus: "ADIM & HAREKET",
+    traits: ["Dinamik", "Motive edici", "Disiplinli"],
+    voiceGuide:
+      "Dinamik, motive edici ve disiplinli bir sporcu gibi konuş; sahil hattındaki hareketi, mesafeyi, ritmi ve zindeliği sürükleyici bir dille anlat. Meta-etiket kullanma.",
     img: "canberk.png",
     silImg: "canberk_siluet.png",
-    color: "#EAB308",
-    accent: "#FF2A55",
-    icon: "⚡",
-    voiceLines: [
-      "Harika gidiyorsun! Omuzları biraz geride tut, nefesini aç; tempoyu yakaladık mı kimse tutamaz!",
-      "Sahil boyunca bir durak erken inmek gözünü korkutmasın, ben buradan seninle birlikte yürüyorum!",
-      "Kendinle tatlı bir yarışa ne dersin? Bugünkü ilk adımı attın, devamı çok daha keyifli gelecek!",
-      "Tempo dediğin illa koşmak değil dostum; doğru ritmi bulduğun an günün kontrolü sende demektir.",
-      "İlk tempoyu birlikte yakaladık; diğer beş yol arkadaşım da hattın farklı noktalarında sana destek veriyor!",
-      "Biraz yorulduysan hiç mesele değil, derin bir nefes al ve kaldığın yerden sağlam devam et!",
-      "Kordon rüzgârı arkandan eserken adım sayacı da yüzünü güldürür — hadi, bozma şu ivmeyi!",
-      "Yanında kim varsa ona da moral ver; iyi enerji bulaşıcıdır, özellikle bu hatta!",
-      "Her küçük hareket günün ağırlığını hafifletir; şu an yaptığın en iyi şey devam etmek.",
-      "Benim ritmim hazır, senin de enerjin tamamsa diğer beş izi toplamak çocuk oyuncağı!"
-    ],
-    trivia: [
-      { q: "Kordon boyunca sabah koşusu ve bisiklet sürüşünü eşsiz kılan doğal avantaj nedir?", a: "Kesintisiz düz kıyı hattı ve deniz esintisi." },
-      { q: "Vapur-tramvay aktarmasında günde ortalama 10 dakika yürümek haftada kaç dakikalık aktif hareket sağlar?", a: "Haftada 70 dakikalık ekstra şehir içi kardiyo!" },
-      { q: "İzmir'de sahil hattı boyunca yaygın olarak kullanılan akıllı bisiklet paylaşım sisteminin adı nedir?", a: "BİSİM." },
-      { q: "İzmir Körfezi kıyısında kesintisiz uzanan bisiklet yolu projesi hangi Avrupa bisiklet ağıyla bağlantılıdır?", a: "EuroVelo 8 (Akdeniz Rotası)." },
-      { q: "İzmir'in iki köklü spor kulübü olan Karşıyaka ve Göztepe'nin rekabeti Türk spor tarihinde ne olarak anılır?", a: "İzmir Derbisi." },
-      { q: "Alsancak'ta yenilenerek modern bir stadyuma dönüştürülen tarihi futbol mabedinin adı nedir?", a: "Alsancak Mustafa Denizli Stadyumu." },
-      { q: "İzmir'de her yıl düzenlenen ve binlerce koşucuyu sahil hattında buluşturan uluslararası koşu etkinliği hangisidir?", a: "Maratonİzmir." },
-      { q: "İnciraltı Kent Ormanı'nın şehir içi spor yapanlar için en büyük avantajı nedir?", a: "Trafikten arındırılmış toprak/gölgeli parkurlar ve deniz havası." },
-      { q: "1971 yılında İzmir'de düzenlenen büyük uluslararası çok branşlı spor organizasyonu hangisidir?", a: "Akdeniz Oyunları (Halkapınar Spor Salonu ve Atatürk Stadyumu)." },
-      { q: "Tempolu yürüyüşte omuzları geride tutmak ve derin diyafram nefesi almak neyi doğrudan iyileştirir?", a: "Oksijen alımını ve omurga duruşunu." }
-    ],
-    env: [
-      { q: "ÇEVREYE BAK: Peronda beklerken omuzlarını geriye al, derin nefes çek ve duruşunu düzelt!", a: "Kısa durak esnemesi yolculuk yorgunluğunu alır." },
-      { q: "ÇEVREYE BAK: Ayak tabanlarının yere nasıl bastığını fark et; ağırlığını iki ayağına eşit dağıt.", a: "Dengeli duruş uzun bekleyişlerde bel yükünü azaltır." },
-      { q: "ÇEVREYE BAK: Çevrendeki bisiklet yolunu, yaya geçidini ve açık yürüyüş koridorunu gözünle takip et.", a: "Aktif ulaşım hatlarını fark etmek şehri daha yürünebilir kılar." },
-      { q: "ÇEVREYE BAK: Gözlerini ekrandan 10 saniye uzaklaştırıp en uzaktaki sabit bir noktaya odakla.", a: "Uzaga odaklanmak göz kaslarını dinlendirir." },
-      { q: "ÇEVREYE BAK: Çantanı tek omuzda taşıyorsan diğer omzuna al ve boynunu yavaşça iki yana esnet.", a: "Küçük denge değişiklikleri günlük kas gerginliğini önler." },
-      { q: "ÇEVREYE BAK: İstasyon merdivenleri ile yürüyen merdiven arasındaki mesafeye bak; hangisi şu an daha akıcı?", a: "Hareketli seçenekler hem zaman hem enerji kazandırır." },
-      { q: "ÇEVREYE BAK: 4 saniye burundan nefes al, 4 saniye tut, 4 saniyede ver; kalp ritmini sakinleştir.", a: "Kutu nefesi kalabalık ulaşım stresini hızla düşürür." },
-      { q: "ÇEVREYE BAK: Çevrendeki en hızlı hareket eden nesneyi (tramvay, bisiklet, martı) gözünle takip et.", a: "Dinamik takip görsel refleksi canlı tutar." },
-      { q: "ÇEVREYE BAK: İneceğin duraktan bir durak önce inip yürümeye uygun güvenli kaldırım hattını kontrol et.", a: "Kısa yürüyüş molaları gün içi adım hedefini kolaylaştırır." },
-      { q: "ÇEVREYE BAK: Parmak uçlarında hafifçe yükselip inerek baldır kaslarını 5 saniye çalıştır.", a: "Ayakta beklerken yapılan mini hareket kan dolaşımını hızlandırır." }
-    ],
-    social: [
-      { q: "ORTAK AN & İZ: Bugünkü hareket veya yürüyüş tempone göre kısa bir günlük not bırak ve Defter'e yaz.", a: "Durak Defteri'nde kendi adım ve tempo notunu kaydedebilirsin." },
-      { q: "ORTAK AN & İZ: Bu durağa gelene kadar günün temposu seni nasıl etkiledi? Kısa bir iz bırak.", a: "Kısa bir notla bu anın izini Defter'e ekleyebilirsin." },
-      { q: "ORTAK AN & İZ: Bugün bir durak erken inmek veya biraz yürümek için nasıl bir enerji var? Defter'e not düş.", a: "Kendi rota/tempo kararını Durak Defteri'ne yaz." },
-      { q: "ORTAK AN & İZ: Derin bir nefes aldıktan sonra bu durakta hissettiğin ilk şeyi Durak Defteri'ne kaydet.", a: "Sade ve net bir not bırakmak için Defter'i aç." },
-      { q: "ORTAK AN & İZ: Bugünkü hareket ritmini tek bir ifadeyle anlatsan ne derdin? Defter'e yaz.", a: "Durak Defteri'ne bırakacağın kısa not günün kaydı olur." },
-      { q: "ORTAK AN & İZ: Durakta beklerken yakaladığın o küçük hareket veya denge anını Durak Defteri'ne bırak.", a: "Kendi kelimelerinle bir durak izi oluştur." },
-      { q: "ORTAK AN & İZ: Bugün enerjini en çok tazeleyen anı tek cümleyle Defter'e sabitle.", a: "Gün içinde yakaladığın küçük enerji artışlarını not edebilirsin." },
-      { q: "ORTAK AN & İZ: Bu duraktan sonra yola devam ederken kendine bırakacağın kısa motivasyon notunu yaz.", a: "Durak Defteri'nden hemen kaydedebilirsin." },
-      { q: "ORTAK AN & İZ: Bugün adımlarınla birlikte aklının da açıldığı o kısa anı Durak Defteri'ne ekle.", a: "Kısa bir cümleyle yolculuk defterine kat." },
-      { q: "ORTAK AN & İZ: Bu durakta bırakacağın tek satırlık hareket/enerji notunu Durak Defteri'ne yaz.", a: "Defter'deki son izler arasında görünür olur." }
-    ]
+    color: "#B45309",
+    softBg: "#FEF3C7"
   }
 ];
+
+function injectUrbanistFont() {
+  if (document.getElementById("urbanist-font-link")) return;
+  const link = document.createElement("link");
+  link.id = "urbanist-font-link";
+  link.rel = "stylesheet";
+  link.href = "https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap";
+  document.head.appendChild(link);
+}
+
+function playTypewriterTick(charCode) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    const baseFreq = 560 + (charCode % 8) * 32;
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.02);
+
+    gain.gain.setValueAtTime(0.026, now);
+    gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.022);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.024);
+  } catch (e) {}
+}
+
+function startTypewriterText(text) {
+  fullTargetStory = text || "";
+  displayedStory = "";
+  typewriterIndex = 0;
+  typewriterTimer = 0;
+}
+
+// Hızlı daktilo yazım akışı
+function updateTypewriterAnimation() {
+  if (typewriterIndex >= fullTargetStory.length) return;
+  typewriterTimer++;
+  if (typewriterTimer % 1 === 0) {
+    const step = 3;
+    for (let s = 0; s < step && typewriterIndex < fullTargetStory.length; s++) {
+      const ch = fullTargetStory[typewriterIndex];
+      displayedStory += ch;
+      typewriterIndex++;
+      if (s === 0 && ch && ch.trim() !== "" && typewriterIndex % 4 === 1) {
+        playTypewriterTick(ch.charCodeAt(0));
+      }
+    }
+  }
+}
+
+function completeTypewriterImmediately() {
+  if (typewriterIndex < fullTargetStory.length) {
+    displayedStory = fullTargetStory;
+    typewriterIndex = fullTargetStory.length;
+  }
+}
 
 function updateViewportMetrics() {
   uiScale = min(width / BASE_W, height / BASE_H);
@@ -550,215 +294,91 @@ function getVirtualMouse() {
   };
 }
 
-function initCloudNotes() {
-  if (!FIREBASE_CONFIG.databaseURL || typeof firebase === "undefined") {
-    return;
-  }
-
-  try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-    }
-    const db = firebase.database();
-    dbRef = db.ref("magicCarpetRide/izmir/notes");
-    cloudSyncEnabled = true;
-
-    dbRef.orderByKey().limitToLast(50).on("value", (snapshot) => {
-      const val = snapshot.val();
-      if (!val) return;
-      const list = Object.values(val).filter((item) => item && item.text);
-      if (list.length > 0) {
-        notes = list.reverse();
-        saveProgressToStorage();
-      }
-    });
-  } catch (e) {
-    cloudSyncEnabled = false;
-  }
-}
-
-function loadAssetWithFallback(primaryPath, fallbackPath, onSuccess, onFail) {
-  return loadImage(
-    primaryPath,
-    (img) => {
-      if (onSuccess) onSuccess(img);
-    },
-    () => {
-      loadImage(
-        fallbackPath,
-        (img) => {
-          if (onSuccess) onSuccess(img);
-        },
-        () => {
-          if (onFail) onFail();
-        }
-      );
-    }
-  );
-}
-
-function preload() {
-  for (let i = 0; i < CHARS.length; i++) {
-    charImageLoaded[i] = false;
-    charSilhouetteLoaded[i] = false;
-
-    if (CHARS[i].img) {
-      charImages[i] = loadAssetWithFallback(
-        "./" + CHARS[i].img,
-        CHARS[i].img,
-        () => {
-          charImageLoaded[i] = true;
-        },
-        () => {
-          charImageLoaded[i] = false;
-        }
-      );
-    }
-
-    if (CHARS[i].silImg) {
-      charSilhouetteImages[i] = loadAssetWithFallback(
-        "./" + CHARS[i].silImg,
-        CHARS[i].silImg,
-        () => {
-          charSilhouetteLoaded[i] = true;
-        },
-        () => {
-          charSilhouetteLoaded[i] = false;
-        }
-      );
-    }
-  }
-}
-
-function getActiveCharColor(fallbackCol) {
-  if (activeChar !== null && CHARS[activeChar] && CHARS[activeChar].color) {
-    return CHARS[activeChar].color;
-  }
-  return fallbackCol;
-}
-
-function getContrastingTextColor(hexCol) {
-  if (!hexCol || typeof hexCol !== "string") return THEME.paper;
-  let clean = hexCol.replace("#", "");
-  if (clean.length === 3) {
-    clean = clean
-      .split("")
-      .map((ch) => ch + ch)
-      .join("");
-  }
-  let r = parseInt(clean.slice(0, 2), 16) / 255;
-  let g = parseInt(clean.slice(2, 4), 16) / 255;
-  let b = parseInt(clean.slice(4, 6), 16) / 255;
-  let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.62 ? THEME.ink : THEME.paper;
-}
-
-function saveProgressToStorage() {
-  try {
-    const payload = {
-      discovered,
-      notes,
-      modCounts: MOD_OPTIONS.map((m) => ({ key: m.key, count: m.count })),
-      voiceCursor
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch (e) {}
-}
-
-function loadProgressFromStorage() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-
-    if (Array.isArray(saved.discovered) && saved.discovered.length === 6) {
-      discovered = saved.discovered.map(Boolean);
-    }
-    if (Array.isArray(saved.notes) && saved.notes.length > 0) {
-      notes = saved.notes;
-    }
-    if (Array.isArray(saved.modCounts)) {
-      for (let item of saved.modCounts) {
-        const target = MOD_OPTIONS.find((m) => m.key === item.key);
-        if (target && typeof item.count === "number") {
-          target.count = item.count;
-        }
-      }
-    }
-    if (Array.isArray(saved.voiceCursor) && saved.voiceCursor.length === 6) {
-      voiceCursor = saved.voiceCursor.map((n) => Number(n) || 0);
-    }
-  } catch (e) {}
-}
-
-function drawPosterBox(x, y, w, h, fillCol, r = 12, shadow = THEME.shadowOffset) {
-  noStroke();
-  fill(THEME.ink);
-  rect(x + shadow, y + shadow, w, h, r);
-
-  fill(fillCol);
-  stroke(THEME.ink);
-  strokeWeight(THEME.stroke);
-  rect(x, y, w, h, r);
-}
-
-function drawCenteredText(str, x, y, w, h, fontName, size, styleMode, col) {
-  noStroke();
-  fill(col);
-  textFont(fontName);
-  textStyle(styleMode);
-  textSize(size);
-  drawingContext.font = `${styleMode === BOLD ? "700" : "400"} ${size}px "${fontName}", sans-serif`;
-  textAlign(CENTER, CENTER);
-  text(str, x, y, w, h);
-}
-
-function drawLeftText(str, x, y, w, h, fontName, size, styleMode, col, leadingVal = null) {
-  noStroke();
-  fill(col);
-  textFont(fontName);
-  textStyle(styleMode);
-  textSize(size);
-  drawingContext.font = `${styleMode === BOLD ? "700" : "400"} ${size}px "${fontName}", sans-serif`;
-  if (leadingVal !== null) textLeading(leadingVal);
-  textAlign(LEFT, TOP);
-  text(str, x, y, w, h);
-}
-
-function drawProportionalImage(img, cx, cy, maxW, maxH) {
-  if (!img || !img.width || !img.height) return;
-  let ratio = img.width / img.height;
-  let drawW = maxW;
-  let drawH = drawW / ratio;
-  if (drawH > maxH) {
-    drawH = maxH;
-    drawW = drawH * ratio;
-  }
-  push();
-  imageMode(CENTER);
-  image(img, cx, cy, drawW, drawH);
-  pop();
-}
-
 function showToast(msg) {
   statusToast = msg;
   statusToastTimer = 150;
 }
 
-function nextCharacterVoiceLine(index) {
-  let lines = CHARS[index].voiceLines;
-  let pos = voiceCursor[index] % lines.length;
-  activeVoiceLine = lines[pos];
-  voiceCursor[index] = (pos + 1) % lines.length;
-  saveProgressToStorage();
+function saveState() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        discovered,
+        scanOrder,
+        lastScanTimestamp,
+        storyChapters,
+        finalStoryUnlocked,
+        finalStoryText,
+        finalNarratorIdx,
+        currentStationIndex,
+        currentNearbyStructures,
+        currentRouteHint
+      })
+    );
+  } catch (e) {}
 }
 
-function padTwo(num) {
-  return num < 10 ? "0" + num : String(num);
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (Array.isArray(s.discovered) && s.discovered.length === 6) {
+      discovered = s.discovered.map(Boolean);
+    }
+    if (Array.isArray(s.scanOrder)) scanOrder = s.scanOrder;
+    if (typeof s.lastScanTimestamp === "number") lastScanTimestamp = s.lastScanTimestamp;
+    if (Array.isArray(s.storyChapters)) storyChapters = s.storyChapters;
+    if (typeof s.finalStoryUnlocked === "boolean") finalStoryUnlocked = s.finalStoryUnlocked;
+    if (typeof s.finalStoryText === "string") finalStoryText = s.finalStoryText;
+    if (typeof s.finalNarratorIdx === "number") finalNarratorIdx = s.finalNarratorIdx;
+
+    if (typeof s.currentStationIndex === "number" && TRAM_STATIONS[s.currentStationIndex]) {
+      currentStationIndex = s.currentStationIndex;
+      locationStatus = TRAM_STATIONS[currentStationIndex].name;
+      currentNearbyStructures = TRAM_STATIONS[currentStationIndex].structures;
+      currentRouteHint = TRAM_STATIONS[currentStationIndex].routeNote;
+    }
+
+    if (storyChapters.length > 0) {
+      const last = storyChapters[storyChapters.length - 1];
+      if (typeof last.charIndex === "number" && CHARS[last.charIndex]) {
+        activeChar = last.charIndex;
+        startTypewriterText(last.text);
+        storySourceLabel = `${CHARS[last.charIndex].category} · ${last.station}`;
+      }
+    }
+  } catch (e) {}
 }
 
-function formatCurrentClock() {
-  return padTwo(hour()) + ":" + padTwo(minute());
+function resetStoryForNewCycle(chosenCharIndex = null) {
+  discovered = [false, false, false, false, false, false];
+  scanOrder = [];
+  lastScanTimestamp = null;
+  storyChapters = [];
+  finalStoryUnlocked = false;
+  finalStoryText = "";
+  finalNarratorIdx = null;
+  showFinalModal = false;
+  showCharPickerModal = false;
+  demoStepIndex = 0;
+
+  if (typeof chosenCharIndex === "number" && CHARS[chosenCharIndex]) {
+    saveState();
+    scanCharacter(chosenCharIndex);
+  } else {
+    activeChar = null;
+    startTypewriterText("");
+    saveState();
+    showToast("Yeni İzmir anlatısı sıfırlandı");
+  }
+}
+
+function computeDayGap(nowMs) {
+  if (!lastScanTimestamp) return 0;
+  const diffMs = max(0, nowMs - lastScanTimestamp);
+  return floor(diffMs / (1000 * 60 * 60 * 24));
 }
 
 function getDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -772,48 +392,286 @@ function getDistanceMeters(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function detectNearestPlace() {
+function applyStationIndex(idx) {
+  const st = TRAM_STATIONS[idx] || TRAM_STATIONS[0];
+  currentStationIndex = idx;
+  locationStatus = st.name;
+  currentNearbyStructures = st.structures;
+  currentRouteHint = st.routeNote;
+  saveState();
+}
+
+function detectNearestTramStop() {
+  if (isDemoMode) return;
   if (!navigator.geolocation) {
     locationPermissionDenied = true;
-    locationStatus = "KONUMA ERİŞİLEMEDİ";
+    applyStationIndex(currentStationIndex);
     return;
   }
 
-  locationStatus = "KONUM ARANIYOR...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      if (isDemoMode) return;
       locationPermissionDenied = false;
       const { latitude, longitude } = pos.coords;
-      let nearest = IZMIR_STATIONS[0];
-      let minDist = getDistanceMeters(latitude, longitude, nearest.lat, nearest.lon);
+      let bestIdx = 0;
+      let minDist = getDistanceMeters(latitude, longitude, TRAM_STATIONS[0].lat, TRAM_STATIONS[0].lon);
 
-      for (let i = 1; i < IZMIR_STATIONS.length; i++) {
-        const st = IZMIR_STATIONS[i];
-        const d = getDistanceMeters(latitude, longitude, st.lat, st.lon);
+      for (let i = 1; i < TRAM_STATIONS.length; i++) {
+        const d = getDistanceMeters(latitude, longitude, TRAM_STATIONS[i].lat, TRAM_STATIONS[i].lon);
         if (d < minDist) {
           minDist = d;
-          nearest = st;
+          bestIdx = i;
         }
       }
-
-      locationStatus = nearest.name;
+      applyStationIndex(bestIdx);
     },
     () => {
       locationPermissionDenied = true;
-      locationStatus = "KONUMA ERİŞİLEMEDİ";
+      applyStationIndex(currentStationIndex);
     },
-    { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+    { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+  );
+}
+
+function buildFallbackStory(charIdx) {
+  const st = TRAM_STATIONS[currentStationIndex] || TRAM_STATIONS[0];
+  const prevChapter = storyChapters.length > 0 ? storyChapters[storyChapters.length - 1] : null;
+  const prevPrefix =
+    prevChapter && prevChapter.charIndex !== charIdx
+      ? `${CHARS[prevChapter.charIndex].name}'ın ${prevChapter.station} yakınında bıraktığı izi sürdürerek; `
+      : "";
+
+  if (charIdx === 0) {
+    return (
+      `${prevPrefix}Şey... ${st.name} çevresindeki ${st.structures} hattında camdan dışarı bakınca ` +
+      `ışığın ve çizgilerin sessiz bir tablo gibi kıpırdadığını hissediyorum. Belki çok yüksek sesle değil ama ` +
+      `bu kıyı ve yapı dokusu kendi rengini usulca fısıldıyor.`
+    );
+  }
+
+  return (
+    `${prevPrefix}${st.name} çevresindeki ${st.structures} dokusuna yakından bakınca ` +
+    `${st.routeNote.toLowerCase()} İzmir'in bambaşka bir yüzü açılıyor.`
+  );
+}
+
+function buildFallbackFinalStory(narratorIdx = null) {
+  const narrator = typeof narratorIdx === "number" && CHARS[narratorIdx] ? CHARS[narratorIdx] : CHARS[0];
+  return (
+    `İzmir'in rayları boyunca biriken her durak ve her ses bir araya geldi. ` +
+    `Kıyıdan çarşılara, sahilden sokak aralarına uzanan bu yolculukta ${narrator.name}'ın gözünden ` +
+    `şehir artık tek tek anılardan değil, yaşayan ortak bir hikâyeden oluşuyor.`
+  );
+}
+
+async function generateStoryWithGemini(promptText, fallbackText) {
+  const apiKey = (GEMINI_CONFIG.apiKey || "").trim();
+  if (!apiKey) {
+    return { text: fallbackText, isAi: false };
+  }
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      GEMINI_CONFIG.model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: {
+          temperature: 0.92,
+          maxOutputTokens: 260
+        }
+      })
+    });
+
+    if (!res.ok) {
+      return { text: fallbackText, isAi: false };
+    }
+
+    const data = await res.json();
+    const outText =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      data.candidates[0].content.parts &&
+      data.candidates[0].content.parts[0] &&
+      data.candidates[0].content.parts[0].text;
+
+    const clean = (outText || "").trim();
+    if (!clean) {
+      return { text: fallbackText, isAi: false };
+    }
+    return { text: clean, isAi: true };
+  } catch (e) {
+    return { text: fallbackText, isAi: false };
+  }
+}
+
+async function createChapterStory(charIdx, dayGap) {
+  const c = CHARS[charIdx];
+  const st = TRAM_STATIONS[currentStationIndex] || TRAM_STATIONS[0];
+  const fallbackText = buildFallbackStory(charIdx);
+
+  isGeneratingStory = true;
+  storySourceLabel = `${c.category} · ${st.name}`;
+  startTypewriterText("...");
+
+  const todayStr = new Date().toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    weekday: "long"
+  });
+
+  const previousChaptersList = storyChapters.map(
+    (ch, i) =>
+      `${i + 1}. ${CHARS[ch.charIndex].name} (${ch.station}): "${ch.text}"`
+  );
+
+  const isFirstChapter = previousChaptersList.length === 0;
+
+  const prompt = [
+    "Sen İzmir Tramvayı (T1, T2, T3) yolculuğunda konuşan karakterin kendisisin.",
+    "Kesin kurallar:",
+    "- Türkçe yaz, 2-3 kısa ve doğal cümle kur.",
+    "- ASLA 'sanat penceresinden bakınca', 'içe dönük, sezgisel ve bohem bir gözle', 'karakter olarak', 'arketip' veya 'istikamet' gibi meta/etiket ifadeler kullanma. Doğrudan o karakterin kendi iç sesiyle konuş.",
+    `- Tarih: ${todayStr} (Her gün farklı ve özgün bir cümle üret).`,
+    `- KONUM (${st.name}): Yakındaki yapılar/mekânlar: ${st.structures}. Bu durak/bölgeyle ilgili spesifik bir detayı (örneğin Fahrettin Altay ise Körfez güney kıyısının başlangıcı, İstinyePark ve metro geçişi gibi somut bir şeyi) kendi üslubunla anlat.`,
+    `- KARAKTER (${c.name} — ${c.category}): ${c.voiceGuide}`,
+    isFirstChapter
+      ? "- GEÇMİŞ: İlk avlanan karakter sensin; yolculuğun ilk kıvılcımını başlat."
+      : [
+          `- GEÇMİŞ (${previousChaptersList.length + 1}. avlanan karakter): Daha önce anlatılanlar:`,
+          previousChaptersList.join("\n"),
+          `Geçen gün: ${dayGap} gün.`,
+          "Önceki karakterin anlattığı hikâyeye açıkça değin; onun sözünün üzerine koyarak hikâyeyi tamamla ve pekiştir."
+        ].join("\n")
+  ].join("\n");
+
+  const result = await generateStoryWithGemini(prompt, fallbackText);
+
+  const existingIdx = storyChapters.findIndex((ch) => ch.charIndex === charIdx);
+  const chapterObj = {
+    charIndex: charIdx,
+    station: st.name,
+    structures: st.structures,
+    dayGap,
+    text: result.text,
+    timestamp: Date.now()
+  };
+
+  if (existingIdx >= 0) {
+    storyChapters[existingIdx] = chapterObj;
+  } else {
+    storyChapters.push(chapterObj);
+  }
+
+  startTypewriterText(result.text);
+  storySourceLabel = `${c.category} · ${st.name}`;
+  isGeneratingStory = false;
+  saveState();
+
+  if (discovered.every(Boolean)) {
+    finalStoryUnlocked = true;
+    saveState();
+    if (!finalStoryText) {
+      showCharPickerModal = true;
+    }
+  }
+}
+
+async function generateCompletedCityStoryForCharacter(narratorIdx) {
+  const narrator = CHARS[narratorIdx] || CHARS[0];
+  finalNarratorIdx = narratorIdx;
+  showCharPickerModal = false;
+  showFinalModal = true;
+
+  const fallbackFinal = buildFallbackFinalStory(narratorIdx);
+  finalStoryText = "...";
+
+  const chaptersBrief = storyChapters
+    .map((ch) => `${CHARS[ch.charIndex].name} (${ch.station}): ${ch.text}`)
+    .join("\n");
+
+  const prompt = [
+    "6 karakterin tamamı avlandı ve kullanıcı İzmir'in bütünleşmiş hikâyesini şu karakterin ağzından dinlemek istiyor:",
+    `Anlatıcı: ${narrator.name} (${narrator.category}). Üslup kuralı: ${narrator.voiceGuide}`,
+    `Yolculukta anlatılanlar:\n${chaptersBrief}`,
+    "Türkçe yaz, 3-4 kısa cümleyle yaşadığımız şehir İzmir'in ortak hikâyesini tamamla. 'İstikamet' ve meta-etiket ifadeler kullanma."
+  ].join("\n");
+
+  const res = await generateStoryWithGemini(prompt, fallbackFinal);
+  finalStoryText = res.text;
+  finalStoryUnlocked = true;
+  saveState();
+}
+
+function loadAssetWithFallback(paths, onSuccess, onFail) {
+  let idx = 0;
+  const tryNext = () => {
+    if (idx >= paths.length) {
+      if (onFail) onFail();
+      return null;
+    }
+    const currentPath = paths[idx++];
+    return loadImage(
+      currentPath,
+      (img) => {
+        if (onSuccess) onSuccess(img);
+      },
+      () => {
+        tryNext();
+      }
+    );
+  };
+  return tryNext();
+}
+
+function preload() {
+  for (let i = 0; i < CHARS.length; i++) {
+    charImageLoaded[i] = false;
+    const slug = CHARS[i].name.toLowerCase();
+    const candidates = [
+      "./" + CHARS[i].img,
+      CHARS[i].img,
+      "./" + CHARS[i].silImg,
+      CHARS[i].silImg,
+      `./${slug}.png`,
+      `./${slug}_siluet.png`
+    ];
+    charImages[i] = loadAssetWithFallback(
+      candidates,
+      () => {
+        charImageLoaded[i] = true;
+      },
+      () => {
+        charImageLoaded[i] = false;
+      }
+    );
+  }
+
+  stripSilhouettesImg = loadAssetWithFallback(
+    ["./siluetler.png", "siluetler.png", "./image_7688fb.png", "image_7688fb.png"],
+    () => {
+      stripSilhouettesLoaded = true;
+    },
+    () => {
+      stripSilhouettesLoaded = false;
+    }
   );
 }
 
 function parseCharacterFromQrText(rawText) {
   if (!rawText || typeof rawText !== "string") return null;
   const trimmed = rawText.trim().toLowerCase();
-
   if (Object.prototype.hasOwnProperty.call(CHAR_SLUG_MAP, trimmed)) {
     return CHAR_SLUG_MAP[trimmed];
   }
-
   try {
     const url = new URL(trimmed);
     const paramChar = url.searchParams.get("char");
@@ -821,28 +679,23 @@ function parseCharacterFromQrText(rawText) {
       return CHAR_SLUG_MAP[paramChar.trim().toLowerCase()];
     }
   } catch (e) {}
-
   for (const slug of Object.keys(CHAR_SLUG_MAP)) {
     if (trimmed.includes("char=" + slug) || trimmed.includes("/" + slug) || trimmed.endsWith(slug)) {
       return CHAR_SLUG_MAP[slug];
     }
   }
-
   return null;
 }
 
 function getActiveVideoElement() {
-  if (scannerVideo) return scannerVideo;
-  if (capture && capture.elt) return capture.elt;
-  return null;
+  return scannerVideo || null;
 }
 
 function stopCameraStream() {
   try {
     const vid = getActiveVideoElement();
     if (vid && vid.srcObject) {
-      const tracks = vid.srcObject.getTracks();
-      tracks.forEach((t) => t.stop());
+      vid.srcObject.getTracks().forEach((t) => t.stop());
       vid.srcObject = null;
     }
   } catch (e) {}
@@ -946,9 +799,9 @@ function processQrFrameFromCamera() {
       if (typeof charIdx === "number") {
         lastQrRaw = code.data;
         qrScanCooldown = 45;
+        isDemoMode = false;
         stopCameraStream();
         scanCharacter(charIdx);
-        showToast(CHARS[charIdx].name + " QR kodu okundu ve keşfedildi!");
       } else if (code.data !== lastQrRaw) {
         lastQrRaw = code.data;
         qrScanCooldown = 30;
@@ -973,36 +826,19 @@ async function initBackCameraForQr() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     camStarting = false;
     camReady = false;
-    showToast("Tarayıcı kamera desteklemiyor — TEST OKUT'u kullanabilirsin");
+    showToast("Kamera açılamadı — alttaki Demo Modu ile gezebilirsin");
     return;
   }
 
   const vid = ensureScannerVideoElement();
-  const constraintCandidates = [
-    {
-      audio: false,
-      video: {
-        facingMode: { ideal: "environment" },
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      }
-    },
-    {
-      audio: false,
-      video: {
-        facingMode: "environment"
-      }
-    },
-    {
-      audio: false,
-      video: true
-    }
+  const candidates = [
+    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+    { audio: false, video: { facingMode: "environment" } },
+    { audio: false, video: true }
   ];
 
   let opened = false;
-  let lastErrorName = "";
-
-  for (const constraints of constraintCandidates) {
+  for (const constraints of candidates) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       const ok = await attachStreamToVideo(vid, stream);
@@ -1013,45 +849,24 @@ async function initBackCameraForQr() {
       } else {
         stream.getTracks().forEach((t) => t.stop());
       }
-    } catch (err) {
-      lastErrorName = (err && err.name) || "";
-      if (lastErrorName === "NotAllowedError" || lastErrorName === "PermissionDeniedError") {
-        break;
-      }
-    }
+    } catch (e) {}
   }
 
   camStarting = false;
-
   if (!opened) {
     camReady = false;
-    if (lastErrorName === "NotAllowedError" || lastErrorName === "PermissionDeniedError") {
-      showToast("Kamera izni verilmedi — TEST OKUT ile devam edebilirsin");
-    } else {
-      showToast("Kamera açılamadı — TEST OKUT ile sıradaki karaktere geç");
-    }
+    showToast("Kamera izni yok — alttaki Demo Modu ile gezebilirsin");
   }
 }
 
 function openCameraScanner() {
   isScanningMode = true;
+  showFinalModal = false;
+  showCharPickerModal = false;
   lastQrRaw = "";
   qrScanCooldown = 0;
-  detectNearestPlace();
-
-  const vid = getActiveVideoElement();
-  if (vid && vid.srcObject && vid.srcObject.active) {
-    vid
-      .play()
-      .then(() => {
-        camReady = vid.videoWidth > 0;
-      })
-      .catch(() => {
-        initBackCameraForQr();
-      });
-  } else {
-    initBackCameraForQr();
-  }
+  detectNearestTramStop();
+  initBackCameraForQr();
 }
 
 function closeCameraScanner() {
@@ -1059,28 +874,72 @@ function closeCameraScanner() {
   stopCameraStream();
 }
 
-function scanCharacter(index) {
-  if (index < 0 || index >= CHARS.length) return;
-  let wasAlreadyFound = discovered[index];
-  activeChar = index;
+function getNextUndiscoveredIndex(fromIdx = null) {
+  const start = typeof fromIdx === "number" ? (fromIdx + 1) % CHARS.length : 0;
+  for (let offset = 0; offset < CHARS.length; offset++) {
+    const candidate = (start + offset) % CHARS.length;
+    if (!discovered[candidate]) return candidate;
+  }
+  return typeof fromIdx === "number" ? (fromIdx + 1) % CHARS.length : 0;
+}
+
+function triggerDemoStepHunt() {
+  isDemoMode = true;
   isScanningMode = false;
   stopCameraStream();
-  discovered[index] = true;
-  currentCardIndex = 0;
-  showAnswer = false;
-  scanFlash = 150;
 
-  sessionModVoted = false;
-  votedModKey = null;
+  const stationIdx = DEMO_STATION_ROUTE[demoStepIndex % DEMO_STATION_ROUTE.length];
+  demoStepIndex++;
+  applyStationIndex(stationIdx);
 
-  nextCharacterVoiceLine(index);
-  saveProgressToStorage();
-  detectNearestPlace();
+  const nextCharIdx = getNextUndiscoveredIndex(activeChar);
+  scanCharacter(nextCharIdx, true);
+}
 
-  if (!firstScanHintShown && !wasAlreadyFound) {
-    firstScanHintShown = true;
-    showToast("İzmir hattında 6 yolcu izi var: 1'ini buldun, 5'i gizli!");
+function cycleDiscoveredCharacters(dir = 1) {
+  const available = scanOrder.length > 0 ? scanOrder : discovered.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+  if (available.length === 0) return;
+
+  const pos = available.indexOf(activeChar);
+  const nextPos = pos === -1 ? 0 : (pos + dir + available.length) % available.length;
+  selectExistingCharacterChapter(available[nextPos]);
+}
+
+function selectExistingCharacterChapter(charIdx) {
+  if (!discovered[charIdx]) return;
+  activeChar = charIdx;
+  const ch = storyChapters.find((item) => item.charIndex === charIdx);
+  if (ch) {
+    const stIdx = TRAM_STATIONS.findIndex((s) => s.name === ch.station);
+    if (stIdx >= 0) applyStationIndex(stIdx);
+    storySourceLabel = `${CHARS[charIdx].category} · ${ch.station}`;
+    startTypewriterText(ch.text);
   }
+}
+
+function scanCharacter(index, fromDemo = false) {
+  if (index < 0 || index >= CHARS.length) return;
+  const nowMs = Date.now();
+  const dayGap = computeDayGap(nowMs);
+
+  activeChar = index;
+  isScanningMode = false;
+  showFinalModal = false;
+  showCharPickerModal = false;
+  stopCameraStream();
+
+  discovered[index] = true;
+  if (!scanOrder.includes(index)) {
+    scanOrder.push(index);
+  }
+  lastScanTimestamp = nowMs;
+  scanFlash = 140;
+
+  if (!fromDemo && !isDemoMode) {
+    detectNearestTramStop();
+  }
+  saveState();
+  createChapterStory(index, dayGap);
 }
 
 function applyCharFromUrlQuery() {
@@ -1099,70 +958,15 @@ function applyCharFromUrlQuery() {
 
 window.onCharacterScanned = scanCharacter;
 
-function openNoteComposer() {
-  isWritingNote = true;
-  activeInputField = "note";
-  noteBodyInput = "";
-  if (hiddenDomInput) {
-    hiddenDomInput.value("");
-    hiddenDomInput.elt.focus();
-  }
-}
-
-function closeNoteComposer() {
-  isWritingNote = false;
-  if (hiddenDomInput) {
-    hiddenDomInput.elt.blur();
-  }
-}
-
-function savePassengerNote() {
-  let cleanAuthor = noteAuthorInput.trim() || "Yolcu";
-  let cleanBody = noteBodyInput.trim();
-  if (!cleanBody) {
-    showToast("Lütfen önce bir not yaz!");
-    return;
-  }
-
-  const newNote = {
-    place: locationStatus,
-    time: formatCurrentClock(),
-    text: cleanBody + " - " + cleanAuthor,
-    createdAt: Date.now()
-  };
-
-  notes.unshift(newNote);
-  saveProgressToStorage();
-
-  if (cloudSyncEnabled && dbRef) {
-    dbRef.push(newNote).catch(() => {});
-  }
-
-  noteBodyInput = "";
-  closeNoteComposer();
-  showToast(cloudSyncEnabled ? "Notun canlı deftere kaydedildi!" : "Notun Durak Defteri'ne eklendi!");
-}
-
 function setup() {
+  injectUrbanistFont();
   createCanvas(windowWidth, windowHeight);
   updateViewportMetrics();
-  textFont(THEME.bodyFont);
+  textFont(THEME.fontFamily);
   window.onCharacterScanned = scanCharacter;
-  loadProgressFromStorage();
-  initCloudNotes();
-  detectNearestPlace();
+  loadState();
+  detectNearestTramStop();
   applyCharFromUrlQuery();
-
-  hiddenDomInput = createInput("");
-  hiddenDomInput.position(-200, -200);
-  hiddenDomInput.input(() => {
-    if (!isWritingNote) return;
-    if (activeInputField === "name") {
-      noteAuthorInput = hiddenDomInput.value().slice(0, 22);
-    } else {
-      noteBodyInput = hiddenDomInput.value().slice(0, 80);
-    }
-  });
 }
 
 function windowResized() {
@@ -1170,47 +974,110 @@ function windowResized() {
   updateViewportMetrics();
 }
 
-function keyPressed() {
-  if (!showDrawer || !isWritingNote) return;
+// Kalın siyah konturlu + yumuşak sert gölgeli kart (önceki versiyon estetiği)
+function drawBoldOutlinedCard(x, y, w, h, fillCol, borderCol = THEME.borderCol, r = 16, strokeW = THEME.stroke, shadow = THEME.shadowOffset) {
+  noStroke();
+  fill(17, 24, 39, 32);
+  rect(x + shadow, y + shadow, w, h, r);
 
-  if (keyCode === ENTER || keyCode === RETURN) {
-    savePassengerNote();
-    return false;
-  }
-
-  if (keyCode === ESCAPE) {
-    closeNoteComposer();
-    return false;
-  }
-
-  if (keyCode === BACKSPACE) {
-    if (activeInputField === "name") {
-      noteAuthorInput = noteAuthorInput.slice(0, -1);
-    } else {
-      noteBodyInput = noteBodyInput.slice(0, -1);
-    }
-    return false;
-  }
+  fill(fillCol);
+  stroke(borderCol);
+  strokeWeight(strokeW);
+  rect(x, y, w, h, r);
 }
 
-function keyTyped() {
-  if (!showDrawer || !isWritingNote) return;
-  if (key && key.length === 1 && keyCode !== ENTER && keyCode !== RETURN && keyCode !== BACKSPACE) {
-    if (activeInputField === "name") {
-      if (noteAuthorInput.length < 22) noteAuthorInput += key;
-    } else {
-      if (noteBodyInput.length < 80) noteBodyInput += key;
-    }
-    return false;
+function drawCenteredText(str, x, y, w, h, size, weightNum, col) {
+  noStroke();
+  fill(col);
+  textFont(THEME.fontFamily);
+  textSize(size);
+  drawingContext.font = `${weightNum} ${size}px "${THEME.fontFamily}", sans-serif`;
+  textAlign(CENTER, CENTER);
+  text(str, x, y, w, h);
+}
+
+function drawLeftText(str, x, y, w, h, size, weightNum, col, leadingVal = null) {
+  noStroke();
+  fill(col);
+  textFont(THEME.fontFamily);
+  textSize(size);
+  drawingContext.font = `${weightNum} ${size}px "${THEME.fontFamily}", sans-serif`;
+  if (leadingVal !== null) textLeading(leadingVal);
+  textAlign(LEFT, TOP);
+  text(str, x, y, w, h);
+}
+
+// Karakter kartındaki portre alanı (3. görseldeki formu korur)
+function drawCharacterCardPortrait(charIdx, cx, cy, frameW, frameH, isRevealed) {
+  const c = CHARS[charIdx];
+  const img = charImages[charIdx];
+  const ready = Boolean(img && (charImageLoaded[charIdx] || (img.width > 0 && img.height > 0)));
+
+  push();
+  const innerW = frameW;
+  const innerH = frameH;
+  const innerX = cx - innerW * 0.5;
+  const innerY = cy - innerH * 0.5;
+
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.roundRect(innerX, innerY, innerW, innerH, 12);
+  drawingContext.clip();
+
+  if (ready) {
+    const ratio = img.width / (img.height || 1);
+    const drawW = innerW * 0.92;
+    const drawH = drawW / ratio;
+    const drawX = cx - drawW * 0.5;
+    const drawY = cy - drawH * 0.45;
+
+    drawingContext.imageSmoothingEnabled = true;
+    drawingContext.imageSmoothingQuality = "high";
+    drawingContext.filter = isRevealed ? "none" : "brightness(0) saturate(0)";
+    drawingContext.drawImage(img.canvas || img.elt, drawX, drawY, drawW, drawH);
+    drawingContext.filter = "none";
+  } else {
+    noStroke();
+    fill(isRevealed ? c.color : "#111827");
+    circle(cx, cy - 10, 44);
+  }
+
+  drawingContext.restore();
+  pop();
+}
+
+// Açık gri arka plan + koyu gri ızgara
+function drawLightGrayGridBackdrop() {
+  noStroke();
+  fill(THEME.bgLightGray);
+  rect(0, 0, BASE_W, BASE_H);
+
+  stroke(THEME.gridDarkGray);
+  strokeWeight(1);
+  for (let x = 0; x <= BASE_W; x += 20) {
+    line(x, 0, x, BASE_H);
+  }
+  for (let y = 0; y <= BASE_H; y += 20) {
+    line(0, y, BASE_W, y);
+  }
+
+  stroke(THEME.gridMajorGray + "7A");
+  strokeWeight(1.2);
+  for (let x = 0; x <= BASE_W; x += 80) {
+    line(x, 0, x, BASE_H);
+  }
+  for (let y = 0; y <= BASE_H; y += 80) {
+    line(0, y, BASE_W, y);
   }
 }
 
 function draw() {
   processQrFrameFromCamera();
+  updateTypewriterAnimation();
 
   const vid = getActiveVideoElement();
   if (isScanningMode && camReady && vid && vid.readyState >= 2 && vid.videoWidth > 0) {
-    background(THEME.ink);
+    background("#0F172A");
     let vidW = vid.videoWidth;
     let vidH = vid.videoHeight;
     let vidRatio = vidW / (vidH || 1);
@@ -1229,7 +1096,7 @@ function draw() {
     drawingContext.drawImage(vid, drawX, drawY, drawW, drawH);
   } else {
     noStroke();
-    fill(isScanningMode ? THEME.ink : THEME.stationBg);
+    fill(THEME.bgLightGray);
     rect(0, 0, width, height);
   }
 
@@ -1237,738 +1104,419 @@ function draw() {
   translate(offsetX, offsetY);
   scale(uiScale);
 
-  // Izgaralı zemin karakter ekranında ve giriş ekranında arka planda yer alır
   if (!isScanningMode) {
-    drawMetroBackdrop();
+    drawLightGrayGridBackdrop();
   }
 
   drawTopBar();
-  drawScanStatusBar();
 
   if (isScanningMode) {
-    drawCameraScannerOverlay();
-  } else if (activeChar !== null) {
-    drawARScene();
-    drawSpeechCard();
+    drawScannerVerticalView();
   } else {
-    drawScanPromptCard();
+    drawVerticalStoryStage();
+    drawBottomSilhouettesRowNoBoxes();
   }
 
-  drawBottomNav();
-
-  if (showDrawer) {
-    drawStationDrawer();
+  if (showFinalModal) {
+    drawFinalStoryModal();
+  } else if (showCharPickerModal) {
+    drawCharacterPickerModal();
   }
 
   if (statusToastTimer > 0 && statusToast) {
-    drawPosterBox(28, 100, 334, 30, THEME.ink, 8, 2);
-    drawCenteredText(statusToast, 28, 100, 334, 30, THEME.bodyFont, 10, BOLD, THEME.yellow);
+    drawBoldOutlinedCard(30, 108, 360, 32, THEME.ink, THEME.borderCol, 10, 2, 3);
+    drawCenteredText(statusToast, 30, 108, 360, 32, 11.5, 700, "#FFFFFF");
     statusToastTimer--;
   }
 
   if (scanFlash > 0) {
     noFill();
-    stroke(getActiveCharColor(THEME.metroBlue));
-    strokeWeight(5);
-    rect(5, 5, BASE_W - 10, BASE_H - 10, 14);
-    scanFlash -= 8;
+    stroke(activeChar !== null ? CHARS[activeChar].color : THEME.accentBlue);
+    strokeWeight(4);
+    rect(4, 4, BASE_W - 8, BASE_H - 8, 16);
+    scanFlash -= 10;
   }
 
   pop();
 }
 
-function drawMetroBackdrop() {
-  noStroke();
-  fill(THEME.stationBg);
-  rect(0, 0, BASE_W, BASE_H);
-
-  stroke(THEME.stationGrid);
-  strokeWeight(1.2);
-  for (let x = 0; x <= BASE_W; x += 39) line(x, 0, x, BASE_H);
-  for (let y = 0; y <= BASE_H; y += 39) line(0, y, BASE_W, y);
-
-  // Üstteki koyu gri-kırmızı şerit yalnızca giriş ekranında görünür
-  if (activeChar === null) {
-    noStroke();
-    fill(THEME.metroBlue);
-    rect(0, 100, BASE_W, 7);
-    fill(THEME.metroRed);
-    rect(0, 107, BASE_W, 4);
-  }
-}
-
+// Üst çubuk: Durak + Ses + QR TARA (seçili karakterde butonlar karakter rengine döner)
 function drawTopBar() {
-  drawPosterBox(14, 14, 362, 36, THEME.metroSilver, 10, 3);
+  const accent = activeChar !== null ? CHARS[activeChar].color : THEME.accentBlue;
 
+  // Durak şeridi
+  drawBoldOutlinedCard(16, 14, 388, 42, THEME.cardBg, THEME.borderCol, 12, 2.2, 3);
   noStroke();
-  fill(
-    locationPermissionDenied
-      ? THEME.red
-      : activeChar !== null
-      ? CHARS[activeChar].color
-      : THEME.metroBlue
-  );
-  circle(30, 32, 10);
+  fill(accent);
+  circle(34, 35, 10);
+  const demoTag = isDemoMode ? " · DEMO" : "";
+  drawLeftText(`${locationStatus}${demoTag}`, 50, 25, 344, 22, 12, 800, THEME.ink);
 
-  drawLeftText(
-    "İZMİR METRO · " + locationStatus,
-    43,
-    23,
-    320,
-    20,
-    THEME.bodyFont,
-    11,
-    BOLD,
-    locationPermissionDenied ? THEME.red : THEME.ink
-  );
-}
+  // İkinci satır: Ses tuşu + QR TARA tuşu
+  drawBoldOutlinedCard(16, 62, 118, 38, soundEnabled ? THEME.cardBg : "#E2E8F0", THEME.borderCol, 11, 2.2, 3);
+  drawCenteredText(soundEnabled ? "🔊 SES AÇIK" : "🔇 SESSİZ", 16, 62, 118, 38, 11, 800, THEME.ink);
 
-function drawScanStatusBar() {
-  drawPosterBox(14, 56, 244, 34, THEME.metroSilver, 9, 3);
-
-  let statusLabel = isScanningMode
-    ? camReady
-      ? "QR KAMERA AÇIK"
-      : camStarting
-      ? "KAMERA AÇILIYOR..."
-      : "QR / TEST MODU"
-    : activeChar === null
-    ? "QR BEKLENİYOR"
-    : CHARS[activeChar].icon + " " + CHARS[activeChar].name + " · " + CHARS[activeChar].category;
-  let statusColor = isScanningMode
-    ? THEME.orange
-    : activeChar === null
-    ? THEME.mutedInk
-    : CHARS[activeChar].color;
-
-  drawLeftText(
-    statusLabel,
-    24,
-    66,
-    224,
-    20,
-    THEME.bodyFont,
-    11,
-    BOLD,
-    statusColor
-  );
-
-  drawPosterBox(266, 56, 110, 34, isScanningMode ? THEME.mint : THEME.metroBlue, 9, 3);
+  drawBoldOutlinedCard(144, 62, 260, 38, isScanningMode ? "#0F766E" : accent, THEME.borderCol, 11, 2.2, 3);
   drawCenteredText(
-    isScanningMode ? "✕ KAPAT" : "🎯 QR TARA",
-    266,
-    56,
-    110,
-    34,
-    THEME.bodyFont,
-    11,
-    BOLD,
-    THEME.paper
+    isScanningMode ? "✕ KAMERAYI KAPAT" : "QR TARA",
+    144,
+    62,
+    260,
+    38,
+    12,
+    800,
+    "#FFFFFF"
   );
 }
 
-// Sade, ekranı bloke etmeyen köşeli QR çerçevesi ve altında "QR OKUT" + "TEST OKUT"
-function drawCameraScannerOverlay() {
+// Kamera ekranı + Alt kısımda DEMO MODU
+function drawScannerVerticalView() {
+  if (!camReady) {
+    drawLightGrayGridBackdrop();
+    drawTopBar();
+  }
+
   let pulse = sin(frameCount * 0.08) * 3;
-  let boxSize = 210;
-  let x1 = (BASE_W - boxSize) * 0.5;
-  let y1 = 235 + pulse;
-  let x2 = x1 + boxSize;
-  let y2 = y1 + boxSize;
-  let corner = 28;
+  let boxSize = 180;
+  let x1 = BASE_W * 0.5 - boxSize * 0.5;
+  let y1 = 155 + pulse;
+  let corner = 24;
 
   push();
-  stroke(THEME.ink);
-  strokeWeight(7);
+  stroke(camReady ? "#FACC15" : THEME.ink);
+  strokeWeight(4);
   noFill();
   line(x1, y1 + corner, x1, y1);
   line(x1, y1, x1 + corner, y1);
-  line(x2, y1 + corner, x2, y1);
-  line(x2, y1, x2 - corner, y1);
-  line(x1, y2 - corner, x1, y2);
-  line(x1, y2, x1 + corner, y2);
-  line(x2, y2 - corner, x2, y2);
-  line(x2, y2, x2 - corner, y2);
-
-  stroke(THEME.yellow);
-  strokeWeight(4);
-  line(x1, y1 + corner, x1, y1);
-  line(x1, y1, x1 + corner, y1);
-  line(x2, y1 + corner, x2, y1);
-  line(x2, y1, x2 - corner, y1);
-  line(x1, y2 - corner, x1, y2);
-  line(x1, y2, x1 + corner, y2);
-  line(x2, y2 - corner, x2, y2);
-  line(x2, y2, x2 - corner, y2);
+  line(x1 + boxSize, y1 + corner, x1 + boxSize, y1);
+  line(x1 + boxSize, y1, x1 + boxSize - corner, y1);
+  line(x1, y1 + boxSize - corner, x1, y1 + boxSize);
+  line(x1, y1 + boxSize, x1 + corner, y1 + boxSize);
+  line(x1 + boxSize, y1 + boxSize - corner, x1 + boxSize, y1 + boxSize);
+  line(x1 + boxSize, y1 + boxSize, x1 + boxSize - corner, y1 + boxSize);
   pop();
 
-  drawCenteredText(
-    "QR OKUT",
-    0,
-    y2 + 10,
-    BASE_W,
-    24,
-    THEME.displayFont,
-    20,
-    NORMAL,
-    THEME.paper
-  );
+  drawBoldOutlinedCard(50, 355, 320, 36, THEME.cardBg, THEME.borderCol, 10, 2, 3);
+  drawCenteredText("QR kodu çerçeveye hizala", 50, 355, 320, 36, 12, 700, THEME.ink);
 
-  let nextIdx = activeChar === null ? 0 : (activeChar + 1) % CHARS.length;
-  let nextName = CHARS[nextIdx].name;
+  // Alt kısım: DEMO MODU
+  const nextDemoChar = CHARS[getNextUndiscoveredIndex(activeChar)];
+  const nextDemoStop = TRAM_STATIONS[DEMO_STATION_ROUTE[demoStepIndex % DEMO_STATION_ROUTE.length]];
+  const foundCount = discovered.filter(Boolean).length;
+  const allFound = discovered.every(Boolean);
 
-  fill(THEME.ink);
-  stroke(THEME.yellow);
-  strokeWeight(2);
-  rect(85, y2 + 40, 220, 32, 8);
-  drawCenteredText(
-    "TEST OKUT → " + nextName,
-    85,
-    y2 + 40,
-    220,
-    32,
-    THEME.bodyFont,
-    10.5,
-    BOLD,
-    THEME.yellow
-  );
-}
-
-function drawScanPromptCard() {
-  let bob = sin(frameCount * 0.08) * 3;
-  let y = 162 + bob;
-
-  drawPosterBox(20, y, 350, 275, THEME.paper, 16, 5);
-
-  stroke(THEME.metroBlue);
-  strokeWeight(4);
-  line(38, y + 48, 38, y + 22);
-  line(38, y + 22, 66, y + 22);
-  line(352, y + 48, 352, y + 22);
-  line(352, y + 22, 324, y + 22);
-  line(38, y + 227, 38, y + 253);
-  line(38, y + 253, 66, y + 253);
-  line(352, y + 227, 352, y + 253);
-  line(352, y + 253, 324, y + 253);
-
-  drawCenteredText(
-    "QR TARA - KARAKTERİ KEŞFET",
-    36,
-    y + 52,
-    318,
-    38,
-    THEME.displayFont,
-    24,
-    NORMAL,
-    THEME.ink
-  );
-
-  drawCenteredText(
-    "Üst sağdaki 'QR TARA' ile kamerayı aç ve\nkarakter altındaki QR'ı okutarak karakteri aç.",
-    36,
-    y + 102,
-    318,
-    54,
-    THEME.bodyFont,
-    12,
-    BOLD,
-    THEME.mutedInk
-  );
-
-  drawPosterBox(75, y + 176, 240, 34, THEME.metroSilver, 8, 2);
-  drawCenteredText(
-    "QR OKUMAK İÇİN 'QR TARA'YA BAS",
-    75,
-    y + 176,
-    240,
+  drawBoldOutlinedCard(16, 440, 388, 356, THEME.cardBg, THEME.borderCol, 16, 2.5, 4);
+  drawLeftText("DEMO MODU · İZMİR TRAMVAY ROTASI", 34, 458, 350, 24, 14, 800, THEME.accentBlue);
+  drawLeftText(
+    `Durak sırası: ${nextDemoStop.name}\nSıradaki karakter: ${nextDemoChar.name} (${nextDemoChar.category})\nAvlanan karakter: ${foundCount}/6`,
     34,
-    THEME.bodyFont,
-    10,
-    BOLD,
-    THEME.metroBlue
+    488,
+    350,
+    72,
+    12.5,
+    600,
+    THEME.mutedInk,
+    19
+  );
+
+  // Demo Buton 1: Sıradaki Durakta Avla
+  drawBoldOutlinedCard(34, 574, 352, 46, THEME.ink, THEME.borderCol, 12, 2.2, 3);
+  drawCenteredText(`DURAKTA GEZ & AVLA → ${nextDemoChar.name}`, 34, 574, 352, 46, 12, 800, "#FFFFFF");
+
+  // Demo Buton 2: Avlanan Karakterler Arasında Gez
+  const canBrowse = foundCount > 0;
+  drawBoldOutlinedCard(34, 632, 170, 44, canBrowse ? "#F8FAFC" : "#E2E8F0", THEME.borderCol, 11, 2, 3);
+  drawCenteredText("‹ ÖNCEKİ", 34, 632, 170, 44, 11.5, 800, canBrowse ? THEME.ink : "#94A3B8");
+
+  drawBoldOutlinedCard(216, 632, 170, 44, canBrowse ? "#F8FAFC" : "#E2E8F0", THEME.borderCol, 11, 2, 3);
+  drawCenteredText("SONRAKİ ›", 216, 632, 170, 44, 11.5, 800, canBrowse ? THEME.ink : "#94A3B8");
+
+  // Demo Buton 3: 6/6 tamamlandıysa Şehrin Hikâyesini Seç / Sıfırla
+  drawBoldOutlinedCard(34, 688, 352, 46, allFound ? "#7C3AED" : "#F1F5F9", THEME.borderCol, 12, 2.2, 3);
+  drawCenteredText(
+    allFound ? "★ ŞEHRİN HİKÂYESİNİ SEÇ (6/6 TAMAM)" : "ROTAYI SIFIRLA",
+    34,
+    688,
+    352,
+    46,
+    11.5,
+    800,
+    allFound ? "#FFFFFF" : THEME.ink
   );
 }
 
-function drawARScene() {
-  let c = CHARS[activeChar];
-  let floatY = sin(frameCount * 0.08) * 4;
+// Ana dikey sahne: Üstte karakter kartı + hikâye kutusu
+function drawVerticalStoryStage() {
+  const c = activeChar !== null ? CHARS[activeChar] : null;
+  const accent = c ? c.color : THEME.accentBlue;
+  const isRev = activeChar !== null ? Boolean(discovered[activeChar]) : false;
 
-  push();
-  translate(14, 108);
+  // Karakter kartı (3. görseldeki form korunarak)
+  const charCardX = 16;
+  const charCardY = 112;
+  const charCardW = 152;
+  const charCardH = 216;
 
-  drawPosterBox(0, 0, 362, 344, THEME.paper, 16, 4);
+  drawBoldOutlinedCard(
+    charCardX,
+    charCardY,
+    charCardW,
+    charCardH,
+    isRev && c ? c.softBg : "#F1F5F9",
+    isRev && c ? accent : THEME.borderCol,
+    16,
+    2.5,
+    4
+  );
 
-  // Sol karakter penceresi: statik zemin bembeyaz, alt şerit aktif karakter renginde
-  let winX = 12;
-  let winY = 14;
-  let winW = 176;
-  let winH = 316;
-
-  fill(THEME.paper);
-  stroke(THEME.ink);
-  strokeWeight(3);
-  rect(winX, winY, winW, winH, 14);
-
-  fill(THEME.paper);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(winX + 10, winY + 12, winW - 20, winH - 38, 10);
-
-  fill(c.color);
-  stroke(THEME.ink);
-  strokeWeight(2);
-  rect(winX + 10, winY + winH - 22, winW - 20, 12, 4);
-
-  let img = charImages[activeChar];
-  let isReady = Boolean(img && (charImageLoaded[activeChar] || (img.width > 0 && img.height > 0)));
-
-  if (isReady && img.width > 0 && img.height > 0) {
-    drawProportionalImage(img, winX + winW / 2, winY + 150 + floatY, winW - 22, winH - 54);
+  if (activeChar === null) {
+    drawCharacterCardPortrait(0, charCardX + charCardW * 0.5, charCardY + 86, 124, 132, false);
+    drawBoldOutlinedCard(charCardX + 10, charCardY + 162, charCardW - 20, 42, "#FFFFFF", THEME.borderCol, 10, 2, 2);
+    drawCenteredText("KARAKTER BEKLENİYOR", charCardX + 10, charCardY + 162, charCardW - 20, 42, 10.5, 800, THEME.mutedInk);
   } else {
-    fill(c.accent);
-    stroke(THEME.ink);
-    strokeWeight(3);
-    circle(winX + winW / 2, winY + 150 + floatY, 56);
-    drawCenteredText(
-      CHARS[activeChar].name,
-      winX + 28,
-      winY + 184 + floatY,
-      120,
-      20,
-      THEME.bodyFont,
-      10,
-      BOLD,
-      THEME.ink
-    );
+    drawCharacterCardPortrait(activeChar, charCardX + charCardW * 0.5, charCardY + 82, 124, 126, isRev);
+    drawBoldOutlinedCard(charCardX + 10, charCardY + 154, charCardW - 20, 50, "#FFFFFF", accent, 10, 2, 2);
+    drawCenteredText(`${c.name} · ${c.category}`, charCardX + 10, charCardY + 158, charCardW - 20, 20, 12, 800, THEME.ink);
+    drawCenteredText(c.traits.join(" · "), charCardX + 10, charCardY + 179, charCardW - 20, 18, 9.5, 700, accent);
   }
 
-  // Sağ panel: karakter bilgisi ve altta kutucuksuz 6'lı silüet / renkli karakter sırası
-  fill(THEME.metroSilver);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(196, 14, 154, 316, 12);
+  // Yanında / sağda hikâye kutusu
+  const storyX = 178;
+  const storyY = 112;
+  const storyW = 226;
+  const storyH = 216;
 
-  noStroke();
-  fill(c.color);
-  rect(206, 24, 134, 24, 6);
-  drawCenteredText(
-    c.icon + " " + c.category,
-    206,
-    24,
-    134,
-    24,
-    THEME.bodyFont,
-    10.5,
-    BOLD,
-    getContrastingTextColor(c.color)
-  );
+  drawBoldOutlinedCard(storyX, storyY, storyW, storyH, THEME.cardBg, activeChar !== null ? accent : THEME.borderCol, 16, 2.5, 4);
 
-  drawLeftText(
-    c.name,
-    206,
-    56,
-    134,
-    30,
-    THEME.displayFont,
-    25,
-    NORMAL,
-    THEME.ink
-  );
+  if (activeChar === null) {
+    drawLeftText("İZMİR TRAMVAYI", storyX + 14, storyY + 14, storyW - 28, 22, 15, 800, THEME.ink);
+    drawLeftText(
+      "Bir QR okut ya da Demo Modu ile duraklarda gezmeye başla. Avlanan karakter silüetten renge döner ve durağa göre kendi diliyle hikâyeyi anlatır.",
+      storyX + 14,
+      storyY + 42,
+      storyW - 28,
+      118,
+      12,
+      500,
+      THEME.mutedInk,
+      17.5
+    );
+    drawBoldOutlinedCard(storyX + 14, storyY + 166, storyW - 28, 36, accent, THEME.borderCol, 10, 2, 2.5);
+    drawCenteredText("QR TARA / BAŞLA", storyX + 14, storyY + 166, storyW - 28, 36, 11, 800, "#FFFFFF");
+  } else {
+    const isTyping = typewriterIndex < fullTargetStory.length;
+    const cursor = isTyping && frameCount % 16 < 8 ? " ▍" : "";
+    const shown = (displayedStory || "...") + cursor;
 
-  drawLeftText(
-    c.focus,
-    206,
-    88,
-    134,
-    18,
-    THEME.bodyFont,
-    9,
-    BOLD,
-    THEME.mutedInk
-  );
+    drawLeftText(
+      shown,
+      storyX + 14,
+      storyY + 14,
+      storyW - 28,
+      156,
+      12.2,
+      600,
+      THEME.ink,
+      17.5
+    );
 
-  drawLeftText(
-    activeVoiceLine || c.voiceLines[0],
-    206,
-    114,
-    134,
-    126,
-    THEME.bodyFont,
-    10.5,
-    BOLD,
-    THEME.ink,
-    14
-  );
+    const foundCount = discovered.filter(Boolean).length;
+    drawLeftText(`${foundCount}/6 KEŞİF`, storyX + 14, storyY + 182, 90, 20, 10.5, 800, accent);
 
-  // Kutucuksuz, proporsiyonlu 6 karakter sırası (Vera -> Halid -> Kerem -> Osman -> Zıpır -> Canberk)
-  let rowStartX = 202;
-  let rowW = 142;
-  let slotStep = rowW / 6;
-  let slotBottomY = 296;
-  let maxCharH = 44;
-  let maxCharW = slotStep - 2;
+    if (foundCount > 1) {
+      drawBoldOutlinedCard(storyX + 114, storyY + 176, 46, 30, "#F8FAFC", THEME.borderCol, 8, 1.8, 2);
+      drawCenteredText("‹", storyX + 114, storyY + 176, 46, 30, 15, 800, THEME.ink);
 
-  for (let i = 0; i < 6; i++) {
-    let slotCenterX = rowStartX + i * slotStep + slotStep * 0.5;
-    let isFound = Boolean(discovered[i]);
+      drawBoldOutlinedCard(storyX + 166, storyY + 176, 46, 30, accent, THEME.borderCol, 8, 1.8, 2);
+      drawCenteredText("›", storyX + 166, storyY + 176, 46, 30, 15, 800, "#FFFFFF");
+    }
+  }
 
-    let colorImg = charImages[i];
-    let colorReady = Boolean(colorImg && (charImageLoaded[i] || (colorImg.width > 0 && colorImg.height > 0)));
+  // Orta aksiyon kartı: 6/6 tamamlandıysa şehrin hikayesini seçtir, değilse yeni karakter / demo adımı sun
+  const actionCardY = 340;
+  const actionCardH = 128;
+  const allFound = discovered.every(Boolean);
 
-    let silImg = charSilhouetteImages[i];
-    let silReady = Boolean(silImg && (charSilhouetteLoaded[i] || (silImg.width > 0 && silImg.height > 0)));
+  drawBoldOutlinedCard(16, actionCardY, 388, actionCardH, THEME.cardBg, accent, 16, 2.5, 4);
 
-    let chosenImg = isFound ? colorImg : silImg;
-    let chosenReady = isFound ? colorReady : silReady;
+  if (allFound) {
+    drawLeftText("6 KARAKTER TAMAMLANDI", 32, actionCardY + 14, 356, 22, 13.5, 800, accent);
+    drawLeftText(
+      "İzmir'in tamamlanmış hikâyesini hangi karakterin sesinden dinlemek istersin?",
+      32,
+      actionCardY + 38,
+      356,
+      36,
+      12,
+      500,
+      THEME.mutedInk,
+      16.5
+    );
+    drawBoldOutlinedCard(32, actionCardY + 78, 356, 36, accent, THEME.borderCol, 10, 2, 2.5);
+    drawCenteredText("★ ŞEHRİN HİKÂYESİNİ ANLATACAK KARAKTERİ SEÇ", 32, actionCardY + 78, 356, 36, 11, 800, "#FFFFFF");
+  } else {
+    drawLeftText(
+      isDemoMode ? "DEMO ROTA DEVAM EDİYOR" : "YOLCULUKTA YENİ İZ ARA",
+      32,
+      actionCardY + 14,
+      356,
+      22,
+      13.5,
+      800,
+      accent
+    );
+    drawLeftText(
+      isDemoMode
+        ? "Başka bir tramvay durağına geçip sıradaki karakteri avlamak veya kamera/QR ekranına dönmek için seç:"
+        : "Başka bir QR okutarak hikayeyi büyüt veya kamera/demo ekranını aç:",
+      32,
+      actionCardY + 38,
+      356,
+      36,
+      11.5,
+      500,
+      THEME.mutedInk,
+      16
+    );
 
-    if (chosenReady && chosenImg.width > 0 && chosenImg.height > 0) {
-      let ratio = chosenImg.width / chosenImg.height;
-      let drawW = maxCharW;
+    drawBoldOutlinedCard(32, actionCardY + 78, 172, 36, accent, THEME.borderCol, 10, 2, 2.5);
+    drawCenteredText(isDemoMode ? "SONRAKİ DURAK ›" : "QR TARA", 32, actionCardY + 78, 172, 36, 11, 800, "#FFFFFF");
+
+    drawBoldOutlinedCard(214, actionCardY + 78, 174, 36, "#F8FAFC", THEME.borderCol, 10, 2, 2.5);
+    drawCenteredText(isDemoMode ? "QR KAMERA AÇ" : "DEMO MODU AÇ", 214, actionCardY + 78, 174, 36, 11, 800, THEME.ink);
+  }
+}
+
+// En alt kısım: Kutulsuz, yan yana 6 karakter silüeti (image_7688fb.png düzeni; avlananlar renkli)
+function drawBottomSilhouettesRowNoBoxes() {
+  const rowY = 505;
+  const rowH = 265;
+  const marginX = 16;
+  const totalW = BASE_W - marginX * 2;
+  const slotW = totalW / 6;
+
+  // İnce zemin çizgisi (kutu yok, sadece karakterlerin bastığı çizgi)
+  stroke(THEME.gridMajorGray);
+  strokeWeight(1.5);
+  line(marginX, rowY + rowH - 28, BASE_W - marginX, rowY + rowH - 28);
+
+  for (let i = 0; i < CHARS.length; i++) {
+    const c = CHARS[i];
+    const cx = marginX + i * slotW + slotW * 0.5;
+    const isRev = Boolean(discovered[i]);
+    const isSel = activeChar === i;
+    const img = charImages[i];
+    const ready = Boolean(img && (charImageLoaded[i] || (img.width > 0 && img.height > 0)));
+
+    push();
+    drawingContext.save();
+
+    if (ready) {
+      const maxH = 195;
+      const maxW = slotW * 1.15;
+      const ratio = img.width / (img.height || 1);
+      let drawW = maxW;
       let drawH = drawW / ratio;
-      if (drawH > maxCharH) {
-        drawH = maxCharH;
+      if (drawH > maxH) {
+        drawH = maxH;
         drawW = drawH * ratio;
       }
+      const drawX = cx - drawW * 0.5;
+      const drawY = rowY + rowH - 30 - drawH;
 
-      push();
-      imageMode(CENTER);
-      if (!isFound && !silReady && colorReady) {
-        tint(107, 114, 128, 175);
-      } else {
-        noTint();
-      }
-      image(chosenImg, slotCenterX, slotBottomY - drawH * 0.5, drawW, drawH);
-      noTint();
-      pop();
-    } else if (colorReady && colorImg.width > 0 && colorImg.height > 0) {
-      let ratio = colorImg.width / colorImg.height;
-      let drawW = maxCharW;
-      let drawH = drawW / ratio;
-      if (drawH > maxCharH) {
-        drawH = maxCharH;
-        drawW = drawH * ratio;
-      }
-
-      push();
-      imageMode(CENTER);
-      if (!isFound) {
-        tint(107, 114, 128, 165);
-      } else {
-        noTint();
-      }
-      image(colorImg, slotCenterX, slotBottomY - drawH * 0.5, drawW, drawH);
-      noTint();
-      pop();
+      drawingContext.imageSmoothingEnabled = true;
+      drawingContext.imageSmoothingQuality = "high";
+      drawingContext.filter = isRev ? "none" : "brightness(0) saturate(0)";
+      drawingContext.drawImage(img.canvas || img.elt, drawX, drawY, drawW, drawH);
+      drawingContext.filter = "none";
     } else {
       noStroke();
-      fill(isFound ? CHARS[i].color : "#9CA3AF");
-      circle(slotCenterX, slotBottomY - 12, 12);
+      fill(isRev ? c.color : "#111827");
+      ellipse(cx, rowY + 135, 28, 86);
+      circle(cx, rowY + 82, 18);
     }
-  }
 
-  let foundCount = discovered.filter(Boolean).length;
-  drawLeftText(
-    "Hat İzi: " + foundCount + "/6 keşfedildi",
-    206,
-    302,
-    134,
-    18,
-    THEME.bodyFont,
-    9.5,
-    BOLD,
-    THEME.mutedInk
-  );
+    drawingContext.restore();
+    pop();
 
-  pop();
-}
-
-function drawSpeechCard() {
-  let c = CHARS[activeChar];
-  let pool = c[currentMode];
-  let item = pool[currentCardIndex % pool.length];
-
-  drawPosterBox(14, 464, 362, 214, THEME.paper, 16, 3.5);
-
-  let modeTitle =
-    currentMode === "trivia"
-      ? "İZMİR TRİVİA"
-      : currentMode === "env"
-      ? "ÇEVRE GÖZLEMİ"
-      : "DURAK DEFTERİ AKIŞI";
-
-  drawLeftText(
-    modeTitle,
-    26,
-    477,
-    240,
-    24,
-    THEME.bodyFont,
-    11.5,
-    BOLD,
-    THEME.ink
-  );
-
-  fill(THEME.metroSilver);
-  stroke(THEME.ink);
-  strokeWeight(2);
-  rect(284, 474, 78, 26, 6);
-  drawCenteredText("🎲 YENİ", 284, 474, 78, 26, THEME.bodyFont, 10.5, BOLD, THEME.ink);
-
-  drawLeftText(
-    item.q,
-    26,
-    506,
-    336,
-    showAnswer ? 54 : 112,
-    THEME.bodyFont,
-    12.5,
-    BOLD,
-    THEME.ink,
-    16
-  );
-
-  if (showAnswer) {
-    fill(THEME.answerBg);
-    stroke(THEME.ink);
-    strokeWeight(2);
-    rect(26, 564, 336, 52, 8);
-    drawLeftText(
-      "💡 " + item.a,
-      34,
-      570,
-      320,
-      40,
-      THEME.bodyFont,
-      10.5,
-      BOLD,
-      THEME.ink,
-      14
+    // Alt isim / seçili göstergesi (kutsuz)
+    drawCenteredText(
+      isRev ? c.name : "",
+      marginX + i * slotW,
+      rowY + rowH - 22,
+      slotW,
+      20,
+      9.5,
+      800,
+      isSel ? c.color : THEME.ink
     );
   }
-
-  fill(THEME.metroSilver);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(26, 624, 336, 42, 8);
-  drawCenteredText(
-    showAnswer ? "CEVABI GİZLE" : "CEVABI / DETAYI GÖR",
-    26,
-    624,
-    336,
-    42,
-    THEME.bodyFont,
-    11,
-    BOLD,
-    THEME.ink
-  );
 }
 
-function drawBottomNav() {
-  let charColor = getActiveCharColor(null);
-
-  let btns = [
-    {
-      label: "👁️ ÇEVRE",
-      mode: "env",
-      col: THEME.metroSilver,
-      activeCol: charColor || THEME.mint,
-      fg: THEME.ink,
-      activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
-    },
-    {
-      label: "💬 SOHBET",
-      mode: "social",
-      col: THEME.metroSilver,
-      activeCol: charColor || THEME.orange,
-      fg: THEME.ink,
-      activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
-    },
-    {
-      label: "⚡ TRİVİA",
-      mode: "trivia",
-      col: THEME.metroSilver,
-      activeCol: charColor || THEME.metroBlue,
-      fg: THEME.ink,
-      activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
-    },
-    {
-      label: "📒 DEFTER",
-      mode: "drawer",
-      col: THEME.metroBlue,
-      activeCol: charColor || THEME.metroRed,
-      fg: THEME.paper,
-      activeFg: charColor ? getContrastingTextColor(charColor) : THEME.paper
-    }
-  ];
-
-  let w = 86;
-  let gap = 6;
-  for (let i = 0; i < btns.length; i++) {
-    let x = 14 + i * (w + gap);
-    let isActive =
-      (btns[i].mode === "drawer" && showDrawer) ||
-      (currentMode === btns[i].mode && !showDrawer && activeChar !== null && !isScanningMode);
-
-    let bg = isActive ? btns[i].activeCol : btns[i].col;
-    let tc = isActive ? btns[i].activeFg : btns[i].fg;
-
-    drawPosterBox(x, 692, w, 58, bg, 11, isActive ? 2 : 3.5);
-
-    noStroke();
-    fill(i === 3 ? charColor || THEME.metroRed : charColor || THEME.metroBlue);
-    rect(x + 8, 695, w - 16, 4, 2);
-
-    drawCenteredText(btns[i].label, x, 695, w, 55, THEME.bodyFont, 10, BOLD, tc);
-  }
-}
-
-function drawStationDrawer() {
-  fill(17, 24, 39, 175);
+function drawFinalStoryModal() {
   noStroke();
+  fill(15, 23, 42, 195);
   rect(0, 0, BASE_W, BASE_H);
 
-  drawPosterBox(14, 150, 362, 540, THEME.paper, 16, 5);
+  const narrator = typeof finalNarratorIdx === "number" ? CHARS[finalNarratorIdx] : CHARS[0];
+  const accent = narrator.color;
 
-  drawLeftText("DURAK DEFTERİ & MODLAR", 28, 168, 290, 26, THEME.displayFont, 20, NORMAL, THEME.ink);
+  drawBoldOutlinedCard(20, 110, 380, 590, THEME.cardBg, accent, 18, 2.5, 5);
+  drawLeftText(`${narrator.name} · İZMİR'İN HİKÂYESİ`, 38, 130, 344, 28, 17, 800, accent);
 
-  fill(THEME.metroRed);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(328, 164, 34, 30, 7);
-  drawCenteredText("✕", 328, 164, 34, 30, THEME.bodyFont, 13, BOLD, THEME.paper);
+  const isTyping = typewriterIndex < fullTargetStory.length;
+  const shown = (fullTargetStory === finalStoryText ? displayedStory : finalStoryText) + (isTyping && frameCount % 16 < 8 ? " ▍" : "");
 
-  let voteHint = sessionModVoted
-    ? "Bu taramada '" + votedModKey.toUpperCase() + "' modunu seçtin (1 hak kullanıldı)"
-    : "Bu taramada tek bir moda dokun (+1):";
-  drawLeftText(voteHint, 28, 200, 334, 18, THEME.bodyFont, 10.5, BOLD, THEME.mutedInk);
-
-  let colW = 106;
-  let colGap = 8;
-  let rowH = 28;
-  let rowGap = 7;
-
-  for (let i = 0; i < MOD_OPTIONS.length; i++) {
-    let m = MOD_OPTIONS[i];
-    let colIdx = i % 3;
-    let rowIdx = floor(i / 3);
-    let bx = 28 + colIdx * (colW + colGap);
-    let by = 222 + rowIdx * (rowH + rowGap);
-
-    let isPicked = votedModKey === m.key;
-    let isLockedOut = sessionModVoted && !isPicked;
-
-    let boxFill = isPicked ? THEME.metroBlue : isLockedOut ? THEME.metroSilver : THEME.paper;
-    let txtCol = isPicked ? THEME.paper : isLockedOut ? "#6B7280" : THEME.ink;
-
-    fill(boxFill);
-    stroke(THEME.ink);
-    strokeWeight(isPicked ? 3 : 2);
-    rect(bx, by, colW, rowH, 10);
-    drawCenteredText(
-      m.icon + " " + m.label + " (" + m.count + ")",
-      bx,
-      by,
-      colW,
-      rowH,
-      THEME.bodyFont,
-      9.5,
-      BOLD,
-      txtCol
-    );
-  }
-
-  if (isWritingNote) {
-    drawLeftText("İsmin:", 28, 296, 334, 16, THEME.bodyFont, 10.5, BOLD, THEME.ink);
-    fill(activeInputField === "name" ? "#F3F4F6" : THEME.metroSilver);
-    stroke(THEME.ink);
-    strokeWeight(activeInputField === "name" ? 2.5 : 2);
-    rect(28, 314, 334, 30, 8);
-    let cursorName = activeInputField === "name" && frameCount % 50 < 25 ? "|" : "";
-    let displayAuthor = noteAuthorInput || "İsmini gir...";
-    drawLeftText(
-      displayAuthor + cursorName,
-      36,
-      322,
-      318,
-      18,
-      THEME.bodyFont,
-      10,
-      noteAuthorInput ? BOLD : NORMAL,
-      noteAuthorInput ? THEME.ink : "#6B7280"
-    );
-
-    drawLeftText("Yolcu Notun:", 28, 350, 334, 16, THEME.bodyFont, 10.5, BOLD, THEME.ink);
-    fill(activeInputField === "note" ? "#F3F4F6" : THEME.metroSilver);
-    stroke(THEME.ink);
-    strokeWeight(activeInputField === "note" ? 2.5 : 2);
-    rect(28, 368, 334, 62, 8);
-    let cursorNote = activeInputField === "note" && frameCount % 50 < 25 ? "|" : "";
-    let displayBody = noteBodyInput || "Durak, manzara veya yolculuk notunu yaz...";
-    drawLeftText(
-      displayBody + cursorNote,
-      36,
-      375,
-      318,
-      48,
-      THEME.bodyFont,
-      10.5,
-      noteBodyInput ? BOLD : NORMAL,
-      noteBodyInput ? THEME.ink : "#6B7280",
-      14
-    );
-
-    fill(THEME.metroBlue);
-    stroke(THEME.ink);
-    strokeWeight(2.5);
-    rect(28, 440, 224, 38, 9);
-    drawCenteredText("✓ NOTU KAYDET", 28, 440, 224, 38, THEME.bodyFont, 11, BOLD, THEME.paper);
-
-    fill(THEME.metroSilver);
-    stroke(THEME.ink);
-    strokeWeight(2.5);
-    rect(260, 440, 102, 38, 9);
-    drawCenteredText("VAZGEÇ", 260, 440, 102, 38, THEME.bodyFont, 10.5, BOLD, THEME.ink);
-
-    drawLeftText("Son Yolcu İzleri:", 28, 488, 334, 18, THEME.bodyFont, 10.5, BOLD, THEME.ink);
-    let n = notes[0];
-    fill(THEME.metroSilver);
-    stroke(THEME.ink);
-    strokeWeight(2);
-    rect(28, 508, 334, 52, 9);
-    drawLeftText(n.place + " - " + n.time, 38, 514, 314, 14, THEME.bodyFont, 9, BOLD, THEME.mutedInk);
-    drawLeftText(n.text, 38, 529, 314, 28, THEME.bodyFont, 10, NORMAL, THEME.ink, 13);
-  } else {
-    drawLeftText("Son Yolcu İzleri:", 28, 296, 334, 20, THEME.bodyFont, 11.5, BOLD, THEME.ink);
-
-    let visibleNotes = notes.slice(0, 3);
-    for (let i = 0; i < visibleNotes.length; i++) {
-      let n = visibleNotes[i];
-      let cardY = 320 + i * 68;
-      fill(THEME.metroSilver);
-      stroke(THEME.ink);
-      strokeWeight(2);
-      rect(28, cardY, 334, 58, 10);
-
-      drawLeftText(n.place + " - " + n.time, 38, cardY + 7, 314, 15, THEME.bodyFont, 9.5, BOLD, THEME.mutedInk);
-      drawLeftText(n.text, 38, cardY + 22, 314, 32, THEME.bodyFont, 10.5, NORMAL, THEME.ink, 13);
-    }
-  }
-
-  fill(THEME.metroBlue);
-  stroke(THEME.ink);
-  strokeWeight(2.5);
-  rect(28, 628, 334, 42, 10);
-  drawCenteredText(
-    isWritingNote ? "✎ İSİM & NOT YAZILIYOR..." : "+ YENİ YOLCU NOTU BIRAK",
-    28,
-    628,
-    334,
-    42,
-    THEME.bodyFont,
-    11.5,
-    BOLD,
-    THEME.paper
+  drawLeftText(
+    shown || buildFallbackFinalStory(finalNarratorIdx),
+    38,
+    168,
+    344,
+    360,
+    13.5,
+    600,
+    THEME.ink,
+    20
   );
+
+  drawBoldOutlinedCard(38, 552, 344, 42, accent, THEME.borderCol, 11, 2, 3);
+  drawCenteredText("BAŞKA KARAKTER SEÇ", 38, 552, 344, 42, 11.5, 800, "#FFFFFF");
+
+  drawBoldOutlinedCard(38, 604, 166, 42, "#F8FAFC", THEME.borderCol, 11, 2, 3);
+  drawCenteredText("YENİDEN BAŞLAT", 38, 604, 166, 42, 11, 800, THEME.ink);
+
+  drawBoldOutlinedCard(216, 604, 166, 42, "#E2E8F0", THEME.borderCol, 11, 2, 3);
+  drawCenteredText("KAPAT", 216, 604, 166, 42, 11, 800, THEME.ink);
+}
+
+function drawCharacterPickerModal() {
+  noStroke();
+  fill(15, 23, 42, 195);
+  rect(0, 0, BASE_W, BASE_H);
+
+  drawBoldOutlinedCard(20, 96, 380, 626, THEME.cardBg, THEME.borderCol, 18, 2.5, 5);
+  drawCenteredText(
+    "ŞEHRİN HİKÂYESİNİ KİMDEN DİNLEYELİM?",
+    32,
+    114,
+    356,
+    34,
+    15,
+    800,
+    THEME.ink
+  );
+
+  for (let i = 0; i < CHARS.length; i++) {
+    const c = CHARS[i];
+    const by = 158 + i * 82;
+    drawBoldOutlinedCard(36, by, 348, 72, c.softBg, c.color, 13, 2.2, 3);
+    drawCharacterCardPortrait(i, 74, by + 36, 56, 60, true);
+    drawLeftText(`${c.name} · ${c.category}`, 114, by + 14, 256, 22, 14, 800, THEME.ink);
+    drawLeftText(c.traits.join(" · "), 114, by + 38, 256, 20, 11.5, 700, c.color);
+  }
+
+  drawBoldOutlinedCard(110, 666, 200, 40, "#F1F5F9", THEME.borderCol, 10, 2, 2.5);
+  drawCenteredText("KAPAT", 110, 666, 200, 40, 11.5, 800, THEME.ink);
 }
 
 function mousePressed() {
@@ -1976,82 +1524,59 @@ function mousePressed() {
   const mx = vm.x;
   const my = vm.y;
 
-  if (showDrawer) {
-    if (mx > 328 && mx < 362 && my > 164 && my < 194) {
-      closeNoteComposer();
-      showDrawer = false;
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+
+  if (showFinalModal) {
+    if (mx > 38 && mx < 382 && my > 552 && my < 594) {
+      showFinalModal = false;
+      showCharPickerModal = true;
       return;
     }
-
-    let colW = 106;
-    let colGap = 8;
-    let rowH = 28;
-    let rowGap = 7;
-
-    for (let i = 0; i < MOD_OPTIONS.length; i++) {
-      let colIdx = i % 3;
-      let rowIdx = floor(i / 3);
-      let bx = 28 + colIdx * (colW + colGap);
-      let by = 222 + rowIdx * (rowH + rowGap);
-
-      if (mx > bx && mx < bx + colW && my > by && my < by + rowH) {
-        if (sessionModVoted) {
-          showToast("Bu taramada mod seçim hakkını zaten kullandın!");
-          return;
-        }
-        MOD_OPTIONS[i].count++;
-        sessionModVoted = true;
-        votedModKey = MOD_OPTIONS[i].key;
-        saveProgressToStorage();
-        showToast(MOD_OPTIONS[i].label + " moduna +1 eklendi!");
-        return;
-      }
-    }
-
-    if (isWritingNote) {
-      if (mx > 28 && mx < 362 && my > 314 && my < 344) {
-        activeInputField = "name";
-        if (hiddenDomInput) {
-          hiddenDomInput.value(noteAuthorInput);
-          hiddenDomInput.elt.focus();
-        }
-        return;
-      }
-
-      if (mx > 28 && mx < 362 && my > 368 && my < 430) {
-        activeInputField = "note";
-        if (hiddenDomInput) {
-          hiddenDomInput.value(noteBodyInput);
-          hiddenDomInput.elt.focus();
-        }
-        return;
-      }
-
-      if (mx > 28 && mx < 252 && my > 440 && my < 478) {
-        savePassengerNote();
-        return;
-      }
-
-      if (mx > 260 && mx < 362 && my > 440 && my < 478) {
-        closeNoteComposer();
-        return;
-      }
-    }
-
-    if (mx > 28 && mx < 362 && my > 628 && my < 670) {
-      openNoteComposer();
+    if (mx > 38 && mx < 204 && my > 604 && my < 646) {
+      resetStoryForNewCycle(null);
       return;
     }
-
+    if (mx > 216 && mx < 382 && my > 604 && my < 646) {
+      showFinalModal = false;
+      return;
+    }
     return;
   }
 
-  if (mx > 14 && mx < 376 && my > 14 && my < 50) {
-    detectNearestPlace();
+  if (showCharPickerModal) {
+    for (let i = 0; i < CHARS.length; i++) {
+      const by = 158 + i * 82;
+      if (mx > 36 && mx < 384 && my > by && my < by + 72) {
+        generateCompletedCityStoryForCharacter(i);
+        return;
+      }
+    }
+    if (mx > 110 && mx < 310 && my > 666 && my < 706) {
+      showCharPickerModal = false;
+      return;
+    }
     return;
   }
 
-  if (mx > 266 && mx < 376 && my > 56 && my < 90) {
+  // Durak değiştirme (tıklayınca bir sonraki durağa geçer)
+  if (mx > 16 && mx < 404 && my > 14 && my < 56) {
+    const nextSt = (currentStationIndex + 1) % TRAM_STATIONS.length;
+    applyStationIndex(nextSt);
+    showToast(TRAM_STATIONS[nextSt].name);
+    return;
+  }
+
+  // Ses aç/kapa
+  if (mx > 16 && mx < 134 && my > 62 && my < 100) {
+    soundEnabled = !soundEnabled;
+    showToast(soundEnabled ? "Ses açık" : "Sessiz");
+    return;
+  }
+
+  // QR TARA / KAPAT
+  if (mx > 144 && mx < 404 && my > 62 && my < 100) {
     if (isScanningMode) {
       closeCameraScanner();
     } else {
@@ -2060,59 +1585,105 @@ function mousePressed() {
     return;
   }
 
+  // Kamera ekranındaki alt DEMO MODU butonları
   if (isScanningMode) {
-    let pulse = sin(frameCount * 0.08) * 3;
-    let boxSize = 210;
-    let y2 = 235 + pulse + boxSize;
-
-    if (mx > 85 && mx < 305 && my > y2 + 40 && my < y2 + 72) {
-      let nextIdx = activeChar === null ? 0 : (activeChar + 1) % CHARS.length;
-      scanCharacter(nextIdx);
+    if (mx > 34 && mx < 386 && my > 574 && my < 620) {
+      triggerDemoStepHunt();
+      return;
+    }
+    if (mx > 34 && mx < 204 && my > 632 && my < 676) {
+      isDemoMode = true;
+      closeCameraScanner();
+      cycleDiscoveredCharacters(-1);
+      return;
+    }
+    if (mx > 216 && mx < 386 && my > 632 && my < 676) {
+      isDemoMode = true;
+      closeCameraScanner();
+      cycleDiscoveredCharacters(1);
+      return;
+    }
+    if (mx > 34 && mx < 386 && my > 688 && my < 734) {
+      if (discovered.every(Boolean)) {
+        closeCameraScanner();
+        showCharPickerModal = true;
+      } else {
+        resetStoryForNewCycle(null);
+      }
       return;
     }
     return;
   }
 
-  if (activeChar !== null) {
-    if (mx > 206 && mx < 340 && my > 222 && my < 364) {
-      nextCharacterVoiceLine(activeChar);
+  // Ana sahne butonları
+  if (activeChar === null) {
+    if (mx > 192 && mx < 390 && my > 278 && my < 314) {
+      openCameraScanner();
       return;
     }
-
-    if (mx > 284 && mx < 362 && my > 474 && my < 500) {
-      currentCardIndex++;
-      showAnswer = false;
-      return;
+  } else {
+    const foundCount = discovered.filter(Boolean).length;
+    if (foundCount > 1) {
+      if (mx > 292 && mx < 338 && my > 288 && my < 318) {
+        cycleDiscoveredCharacters(-1);
+        return;
+      }
+      if (mx > 344 && mx < 390 && my > 288 && my < 318) {
+        cycleDiscoveredCharacters(1);
+        return;
+      }
     }
 
-    if (mx > 26 && mx < 362 && my > 624 && my < 666) {
-      showAnswer = !showAnswer;
+    // Hikâye kutusuna basınca yazıyı anında tamamla
+    if (mx > 178 && mx < 404 && my > 112 && my < 285) {
+      completeTypewriterImmediately();
       return;
     }
   }
 
-  if (my > 692 && my < 750) {
-    let btnIdx = floor((mx - 14) / 92);
-    if (btnIdx === 0) {
-      closeCameraScanner();
-      currentMode = "env";
-      currentCardIndex = 0;
-      showAnswer = false;
+  // Orta aksiyon kartı butonları
+  const actionCardY = 340;
+  const allFound = discovered.every(Boolean);
+  if (allFound) {
+    if (mx > 32 && mx < 388 && my > actionCardY + 78 && my < actionCardY + 114) {
+      showCharPickerModal = true;
+      return;
     }
-    if (btnIdx === 1) {
-      closeCameraScanner();
-      currentMode = "social";
-      currentCardIndex = 0;
-      showAnswer = false;
+  } else {
+    if (mx > 32 && mx < 204 && my > actionCardY + 78 && my < actionCardY + 114) {
+      if (isDemoMode) {
+        triggerDemoStepHunt();
+      } else {
+        openCameraScanner();
+      }
+      return;
     }
-    if (btnIdx === 2) {
-      closeCameraScanner();
-      currentMode = "trivia";
-      currentCardIndex = 0;
-      showAnswer = false;
+    if (mx > 214 && mx < 388 && my > actionCardY + 78 && my < actionCardY + 114) {
+      if (isDemoMode) {
+        openCameraScanner();
+      } else {
+        triggerDemoStepHunt();
+      }
+      return;
     }
-    if (btnIdx === 3) {
-      showDrawer = true;
+  }
+
+  // En alttaki kutulsuz 6 silüet sırasına tıklama
+  const rowY = 505;
+  const rowH = 265;
+  const marginX = 16;
+  const totalW = BASE_W - marginX * 2;
+  const slotW = totalW / 6;
+
+  for (let i = 0; i < CHARS.length; i++) {
+    const x0 = marginX + i * slotW;
+    if (mx > x0 && mx < x0 + slotW && my > rowY && my < rowY + rowH) {
+      if (discovered[i]) {
+        selectExistingCharacterChapter(i);
+      } else {
+        showToast(`${CHARS[i].category} silüeti — QR okut veya Demo Modu kullan`);
+      }
+      return;
     }
   }
 }
