@@ -65,11 +65,12 @@ body {
 .station-pill {
   flex: 1;
   min-width: 0;
+  height: 42px;
   background: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 10px 14px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -95,29 +96,37 @@ body {
 }
 
 .qr-btn {
+  height: 42px;
   background: var(--active-char-color);
   color: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 0 12px;
   font-family: "Urbanist", sans-serif;
-  font-size: clamp(0.72rem, 3.1vw, 0.82rem);
-  font-weight: 700;
+  font-size: clamp(0.74rem, 3.2vw, 0.84rem);
+  font-weight: 800;
   letter-spacing: 0.04em;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
+  overflow: visible;
 }
 
-.qr-mini-square {
-  width: 14px;
-  height: 14px;
-  background: var(--card-white);
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
+.qr-btn-icon {
+  width: auto;
+  height: 56px;
+  max-width: 68px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: block;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
 }
 
 /* ANA GÖRÜNÜM */
@@ -205,25 +214,33 @@ body {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--active-char-color);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   word-break: break-word;
 }
 
 .character-archetype {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 2px;
+  width: fit-content;
   font-size: clamp(0.92rem, 3.8vw, 1.05rem);
   font-weight: 700;
   color: var(--ink-soft);
 }
 
-.archetype-swatch {
-  width: 17px;
-  height: 17px;
-  background: var(--active-char-color);
-  border: 1.5px solid var(--ink);
+.archetype-icon {
+  width: auto;
+  height: 36px;
+  max-width: 40px;
+  object-fit: contain;
   flex-shrink: 0;
+  display: block;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  mix-blend-mode: multiply;
 }
 
 .message-trigger-box {

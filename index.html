@@ -4,14 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#f7f7f9" />
   <title>İz Peşinde İzmir — T2</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div class="device-frame">
@@ -22,7 +25,7 @@
       </div>
       <button class="qr-btn contour-box" id="btnOpenQr" type="button">
         <span>QR TARA</span>
-        <span class="qr-mini-square"></span>
+        <img class="qr-btn-icon" id="qrBtnIcon" src="qr_tarama_ikon.png" alt="QR Tara" />
       </button>
     </header>
 
@@ -38,7 +41,7 @@
             <div class="character-header-block">
               <h1 class="character-name" id="characterName">VERA</h1>
               <div class="character-archetype">
-                <span class="archetype-swatch" id="archetypeSwatch"></span>
+                <img class="archetype-icon" id="archetypeIcon" src="vera_ikon.jpg" alt="Sanat ikonu" />
                 <span id="characterArchetypeText">Sanat</span>
               </div>
             </div>
@@ -120,6 +123,6 @@
     </section>
   </div>
 
-  <script src="sketch.js?v=9"></script>
+  <script src="sketch.js?v=15"></script>
 </body>
 </html>

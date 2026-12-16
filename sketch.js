@@ -6,7 +6,7 @@ const GEMINI_CONFIG = {
   model: "gemini-2.5-flash"
 };
 
-const STORAGE_KEY = "iz_pesinde_izmir_personal_v17";
+const STORAGE_KEY = "iz_pesinde_izmir_personal_v26";
 
 const CHAR_SLUG_MAP = {
   vera: 0,
@@ -17,6 +17,20 @@ const CHAR_SLUG_MAP = {
   "zıpır": 4,
   canberk: 5
 };
+
+function setImageWithFallbacks(imgEl, candidates) {
+  if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
+  let idx = 0;
+  imgEl.onerror = () => {
+    idx++;
+    if (idx < candidates.length) {
+      imgEl.src = candidates[idx];
+    } else {
+      imgEl.onerror = null;
+    }
+  };
+  imgEl.src = candidates[0];
+}
 
 const TRAM_STATIONS = [
   { name: "FAHRETTİN ALTAY - T2", structures: "İnciraltı Kent Ormanı, Balçova sokakları ve kıyı-orman geçişi" },
@@ -47,10 +61,12 @@ const SIX_STOP_STEPS = [
     charIndex: 0,
     name: "VERA",
     category: "Sanat",
+    categoryOffsetPx: -4,
     color: "#8576B1",
     softBg: "#F3F1FA",
     img: "vera.png",
     silImg: "vera_siluet.png",
+    iconCandidates: ["vera_ikon.jpg", "vera_ikon_2.jpg", "vera_ikon_3.jpg", "vera_ikon.png", "vera_ikon.jpeg"],
     personalFragment: "İnciraltı’nın sabah ışığında gölgelerin sessiz çizgisini fark ederek",
     dailyQuotes: [
       "Gözünü yormayan en sessiz gölgeyi bul, o sessiz çizgi sana bugün ne aradığını fısıldar.",
@@ -69,10 +85,12 @@ const SIX_STOP_STEPS = [
     charIndex: 1,
     name: "HALİD",
     category: "Coğrafya",
+    categoryOffsetPx: 0,
     color: "#85C9DF",
     softBg: "#EFF9FC",
     img: "halid.png",
     silImg: "halid_siluet.png",
+    iconCandidates: ["halid_ikon.jpg", "halid_ikon_2.jpg", "halid_ikon_3.jpg", "halid_ikon.png", "halid_ikon.jpeg"],
     personalFragment: "Göztepe kıyısında Körfez rüzgârının yönünü pusula edinerek",
     dailyQuotes: [
       "Rüzgârın hangi kıyıdan estiğine bir kulak ver evlat, yönünü şaşırmamak için ufka bakmak yeter.",
@@ -91,10 +109,12 @@ const SIX_STOP_STEPS = [
     charIndex: 2,
     name: "KEREM",
     category: "Bilim",
+    categoryOffsetPx: 0,
     color: "#6DB969",
     softBg: "#EFF9EE",
     img: "kerem.png",
     silImg: "kerem_siluet.png",
+    iconCandidates: ["kerem_ikon.jpg", "kerem_ikon_2.jpg", "kerem_ikon_3.jpg", "kerem_ikon.png", "kerem_ikon.jpeg"],
     personalFragment: "Karataş’ın taş yokuşu ile gökyüzü arasındaki dengeyi okuyarak",
     dailyQuotes: [
       "Etrafındaki en küçük düzeni yakala; taşların eğiminde ve rüzgârın yönünde her şeyin bir nedeni vardır.",
@@ -113,10 +133,12 @@ const SIX_STOP_STEPS = [
     charIndex: 3,
     name: "OSMAN",
     category: "Tarih",
+    categoryOffsetPx: -4,
     color: "#D55851",
     softBg: "#FDF2F1",
     img: "osman.png",
     silImg: "osman_siluet.png",
+    iconCandidates: ["osman_ikon.png", "osman_ikon.jpg"],
     personalFragment: "Konak Meydanı’nda yüzyıllık taşın ve iskele hafızasının izini sürerek",
     dailyQuotes: [
       "Acele etme; en eski taşın üzerindeki gölge bile bu şehrin hangi yüzyıldan seslendiğini hatırlatır.",
@@ -135,10 +157,12 @@ const SIX_STOP_STEPS = [
     charIndex: 4,
     name: "ZIPIR",
     category: "Pop",
+    categoryOffsetPx: -4,
     color: "#C55A9D",
     softBg: "#FCF1F8",
     img: "zipir.png",
     silImg: "zipir_siluet.png",
+    iconCandidates: ["zipir_ikon.png", "zipir_ikon.jpg"],
     personalFragment: "Alsancak sokaklarının ani renk sıçramalarına ve cıvıltısına karışarak",
     dailyQuotes: [
       "Ayy durağan durma, sokakta patlayan en parlak rengi ya da en ani kıpırtıyı yakala!",
@@ -157,10 +181,12 @@ const SIX_STOP_STEPS = [
     charIndex: 5,
     name: "CANBERK",
     category: "Spor",
+    categoryOffsetPx: -4,
     color: "#E3B92B",
     softBg: "#FFFBEB",
     img: "canberk.png",
     silImg: "canberk_siluet.png",
+    iconCandidates: ["canberk_ikon.png", "canberk_ikon.jpg"],
     personalFragment: "Halkapınar’ın açık ufkunda kendi adım ritminle rayların enerjisini birleştirerek",
     dailyQuotes: [
       "Omuzlarını aç ve temponu bul dostum; yolun son düzlüğünde nefesin ritmi her şeyi toparlar.",
@@ -577,7 +603,6 @@ function applyAccentColor(hexColor) {
     ["btnOpenQr", "backgroundColor"],
     ["portraitBar", "backgroundColor"],
     ["characterName", "color"],
-    ["archetypeSwatch", "backgroundColor"],
     ["characterMessageText", "color"],
     ["storyStopLabel", "color"],
     ["dialNeedle", "backgroundColor"],
@@ -734,6 +759,7 @@ function renderStep(stepIdx, animateTyping = true, customStationName = null, not
   const stationText = document.getElementById("stationText");
   const activeImg = document.getElementById("characterActiveImg");
   const charName = document.getElementById("characterName");
+  const archIcon = document.getElementById("archetypeIcon");
   const archText = document.getElementById("characterArchetypeText");
   const msgText = document.getElementById("characterMessageText");
   const stopLabel = document.getElementById("storyStopLabel");
@@ -745,7 +771,19 @@ function renderStep(stepIdx, animateTyping = true, customStationName = null, not
     activeImg.alt = data.name;
   }
   if (charName) charName.textContent = data.name;
-  if (archText) archText.textContent = data.category;
+  if (archIcon && data.iconCandidates) {
+    archIcon.alt = `${data.category} ikonu`;
+    setImageWithFallbacks(archIcon, data.iconCandidates);
+    archIcon.style.backgroundColor = "transparent";
+    archIcon.style.border = "none";
+    archIcon.style.padding = "0";
+    archIcon.style.borderRadius = "6px";
+    archIcon.style.mixBlendMode = "multiply";
+  }
+  if (archText) {
+    archText.textContent = data.category;
+    archText.style.marginLeft = `${data.categoryOffsetPx || 0}px`;
+  }
   if (msgText) msgText.textContent = activeQuote;
   if (stopLabel) stopLabel.textContent = `${data.step}. DURAK • ${data.name}`;
 
@@ -1021,6 +1059,11 @@ function closeQrOverlay() {
 function initApp() {
   injectDynamicStylesAndModals();
   loadState();
+
+  const qrBtnIcon = document.getElementById("qrBtnIcon");
+  if (qrBtnIcon) {
+    setImageWithFallbacks(qrBtnIcon, ["qr_tarama_ikon.png", "qr_tarama_ikon.jpg", "qr_tarama_ikon.jpeg"]);
+  }
 
   document.addEventListener("click", ensureAudio, { once: true });
 
