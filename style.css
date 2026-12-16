@@ -1,13 +1,12 @@
 :root {
   --bg-grid-line: #e2e2e6;
   --bg-base: #f7f7f9;
-  --ink: #111111;
+  --ink: #222222;
   --ink-soft: #4a4d55;
   --card-white: #ffffff;
-  --accent-pink: #c75b9b;
-  --accent-frame: #9ea3ad;
-  --contour: 3px solid #111111;
-  --contour-shadow: 4px 4px 0px #111111;
+  --active-char-color: #6DB969;
+  --contour: 3px solid #222222;
+  --contour-shadow: 4px 5px 0px #222222;
 }
 
 * {
@@ -31,7 +30,6 @@ body {
   padding: 16px;
 }
 
-/* Sağ ve alt kenar siyah kontür kuralı */
 .contour-box {
   border-right: var(--contour);
   border-bottom: var(--contour);
@@ -45,7 +43,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   position: relative;
 }
 
@@ -60,8 +58,8 @@ body {
 .station-pill {
   flex: 1;
   background: var(--card-white);
-  border-top: 1.5px solid var(--ink);
-  border-left: 1.5px solid var(--ink);
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
   border-radius: 999px;
   padding: 10px 16px;
   display: flex;
@@ -70,22 +68,23 @@ body {
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+  cursor: pointer;
 }
 
 .station-dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   border: 1.5px solid var(--ink);
   flex-shrink: 0;
 }
 
 .qr-btn {
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   color: var(--card-white);
-  border-top: 1.5px solid var(--ink);
-  border-left: 1.5px solid var(--ink);
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
   border-radius: 14px;
   padding: 10px 14px;
   font-family: "Urbanist", sans-serif;
@@ -110,69 +109,76 @@ body {
 .main-view {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   flex: 1;
 }
 
 .character-outer-frame {
-  background: rgba(255, 255, 255, 0.72);
-  border: 2px solid var(--accent-frame);
+  background: var(--card-white);
+  border: 2.5px solid var(--ink);
   border-right: var(--contour);
   border-bottom: var(--contour);
-  border-radius: 28px;
-  padding: 10px;
+  border-radius: 30px;
+  padding: 12px;
 }
 
 .character-inner-card {
   background: var(--card-white);
-  border: 2px solid var(--accent-pink);
-  border-right: var(--contour);
-  border-bottom: var(--contour);
-  border-radius: 22px;
-  padding: 16px;
+  border: 3px solid var(--active-char-color);
+  border-right: 3.5px solid var(--active-char-color);
+  border-bottom: 3.5px solid var(--active-char-color);
+  box-shadow: none;
+  border-radius: 24px;
+  padding: 14px;
   display: grid;
-  grid-template-columns: 128px 1fr;
+  grid-template-columns: 168px 1fr;
   gap: 16px;
   align-items: stretch;
+  min-height: 294px;
 }
 
 .character-portrait-box {
   background: var(--card-white);
-  border: 2px solid var(--accent-pink);
-  border-right: var(--contour);
-  border-bottom: var(--contour);
-  border-radius: 18px;
-  padding: 10px 8px 12px;
+  border: 3px solid var(--active-char-color);
+  border-right: 3.5px solid var(--active-char-color);
+  border-bottom: 3.5px solid var(--active-char-color);
+  box-shadow: none;
+  border-radius: 24px;
+  padding: 10px 10px 12px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   cursor: pointer;
-  min-height: 215px;
+  min-height: 262px;
+  overflow: hidden;
 }
 
 .character-portrait-box img {
-  width: 96px;
-  height: 155px;
+  width: 142px;
+  height: 204px;
+  max-width: 100%;
   object-fit: contain;
   display: block;
+  margin: auto auto 8px auto;
 }
 
 .portrait-bar {
-  width: 100%;
-  height: 12px;
+  width: 94%;
+  height: 15px;
   border-radius: 999px;
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   border: 1.5px solid var(--ink);
+  flex-shrink: 0;
 }
 
 .character-info-col {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  padding: 2px 2px 4px 0;
 }
 
-/* Karakter isimleri her zaman bold */
 .character-name {
   font-family: "Urbanist", sans-serif;
   font-size: 2rem;
@@ -180,8 +186,8 @@ body {
   line-height: 1.05;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--accent-pink);
-  margin-bottom: 8px;
+  color: var(--active-char-color);
+  margin-bottom: 6px;
 }
 
 .character-archetype {
@@ -191,61 +197,90 @@ body {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--ink-soft);
-  margin-bottom: 12px;
 }
 
 .archetype-swatch {
   width: 18px;
   height: 18px;
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   border: 1.5px solid var(--ink);
   flex-shrink: 0;
 }
 
 .message-trigger-box {
-  background: #fafafa;
-  border-top: 1.5px solid var(--ink);
-  border-left: 1.5px solid var(--ink);
-  border-radius: 12px;
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  margin-top: 14px;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .message-trigger-box:active {
-  transform: translate(2px, 2px);
+  opacity: 0.75;
 }
 
 .message-day-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent-pink);
-  margin-bottom: 4px;
+  display: none;
 }
 
 .character-prompt {
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink);
+  line-height: 1.4;
+  color: var(--active-char-color);
+}
+
+/* 6/6 butonu karakter sözünün altında, sağ sütunun alt kısmında */
+.final-slot-container {
+  margin-top: auto;
+  padding-top: 10px;
+  min-height: 36px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.final-story-trigger-btn {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--active-char-color);
+  color: #ffffff;
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+  font-family: "Urbanist", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  cursor: pointer;
+  text-align: center;
+}
+
+.final-story-trigger-btn.hidden {
+  display: none;
 }
 
 /* ALT HİKAYE KARTI */
 .story-bottom-card {
   background: var(--card-white);
-  border-top: 2px solid var(--ink);
-  border-left: 2px solid var(--ink);
+  border-top: 2.5px solid var(--ink);
+  border-left: 2.5px solid var(--ink);
   border-top-left-radius: 36px;
   border-top-right-radius: 36px;
   border-bottom-left-radius: 24px;
   border-bottom-right-radius: 24px;
-  padding: 20px 20px 16px;
+  padding: 18px 18px 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .story-header-row {
@@ -256,41 +291,24 @@ body {
 }
 
 .story-stop-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent-pink);
-}
-
-.story-nav-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.mini-nav-btn {
-  background: var(--card-white);
-  color: var(--ink);
-  border-top: 1.5px solid var(--ink);
-  border-left: 1.5px solid var(--ink);
-  border-radius: 10px;
-  padding: 5px 10px;
-  font-family: "Urbanist", sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--active-char-color);
 }
 
 .story-narrative {
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.48;
   color: var(--ink-soft);
 }
 
 .look-outside-line {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  line-height: 1.4;
+  font-style: italic;
+  line-height: 1.38;
   color: var(--ink);
   padding: 8px 12px;
   background: #f4f3f7;
@@ -306,21 +324,22 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
-  padding-top: 6px;
+  gap: 6px;
+  padding-top: 4px;
 }
 
 .dial-gauge {
   position: relative;
-  width: 124px;
-  height: 76px;
+  width: 112px;
+  height: 74px;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .dial-arc {
   position: absolute;
   bottom: 0;
-  left: 12px;
+  left: 6px;
   width: 100px;
   height: 50px;
   background: #d5d7dc;
@@ -332,14 +351,15 @@ body {
 
 .dial-needle {
   position: absolute;
-  bottom: 6px;
-  left: 62px;
-  width: 42px;
-  height: 4px;
-  background: var(--accent-pink);
+  bottom: 7px;
+  left: 56px;
+  width: 4px;
+  height: 36px;
+  background: var(--active-char-color);
   border: 1px solid var(--ink);
-  transform-origin: 0% 50%;
-  transform: rotate(-165deg);
+  border-radius: 999px;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) rotate(-72deg);
   transition: transform 0.35s ease;
   z-index: 3;
 }
@@ -347,60 +367,75 @@ body {
 .dial-center-dot {
   position: absolute;
   bottom: 2px;
-  left: 58px;
-  width: 10px;
-  height: 10px;
+  left: 56px;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   border: 1.5px solid var(--ink);
   z-index: 4;
 }
 
 .dial-num {
   position: absolute;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-soft);
   cursor: pointer;
 }
 
 .dial-num.active {
-  color: var(--accent-pink);
+  color: var(--active-char-color);
 }
 
-.dial-num.n1 { left: 4px; bottom: 26px; }
-.dial-num.n2 { left: 16px; bottom: 48px; }
-.dial-num.n3 { left: 44px; bottom: 58px; }
-.dial-num.n4 { left: 72px; bottom: 58px; }
-.dial-num.n5 { right: 16px; bottom: 48px; }
-.dial-num.n6 { right: 4px; bottom: 26px; }
+.dial-num.n1 { left: 0px; bottom: 24px; }
+.dial-num.n2 { left: 11px; bottom: 46px; }
+.dial-num.n3 { left: 38px; bottom: 56px; }
+.dial-num.n4 { left: 66px; bottom: 56px; }
+.dial-num.n5 { right: 11px; bottom: 46px; }
+.dial-num.n6 { right: 0px; bottom: 24px; }
 
 .silhouettes-row {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 0px;
   flex: 1;
+  overflow: visible;
 }
 
 .sil-btn {
   background: transparent;
   border: none;
-  padding: 2px;
+  padding: 0;
+  margin: 0 -2px;
   cursor: pointer;
-  opacity: 0.55;
-  transform: translateY(0);
+  opacity: 0.65;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-.sil-btn.active,
-.sil-btn:hover {
+/* Vera: ayakları diğerleriyle aynı hizada ve Halid'e yaklaştırılmış konumda */
+.sil-btn[data-char-index="0"] {
+  margin-left: 14px;
+  margin-right: -4px;
+  transform: translateY(0px);
+}
+
+.sil-btn[data-char-index="0"].active,
+.sil-btn[data-char-index="0"]:hover {
+  opacity: 1;
+  transform: translateY(-4px);
+}
+
+.sil-btn:not([data-char-index="0"]).active,
+.sil-btn:not([data-char-index="0"]):hover {
   opacity: 1;
   transform: translateY(-4px);
 }
 
 .sil-btn img {
-  height: 54px;
+  height: 92px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -416,7 +451,7 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   padding: 24px;
 }
 
@@ -428,7 +463,7 @@ body {
   position: relative;
   width: 100%;
   max-width: 380px;
-  height: 420px;
+  height: 400px;
   background: #1c1d21;
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
@@ -459,23 +494,22 @@ body {
   position: absolute;
   width: 190px;
   height: 190px;
-  border: 2px solid var(--accent-pink);
+  border: 2.5px solid var(--active-char-color);
   border-radius: 16px;
   pointer-events: none;
 }
 
-/* Kamera altında yalnızca tek bir "DEMO MOD" butonu */
 .demo-mode-btn {
   width: 100%;
   max-width: 380px;
-  background: var(--accent-pink);
+  background: var(--active-char-color);
   color: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 16px;
-  padding: 16px 20px;
+  padding: 15px 20px;
   font-family: "Urbanist", sans-serif;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-align: center;
