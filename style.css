@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg-grid-line: #e2e2e6;
   --bg-base: #f7f7f9;
   --ink: #222222;
@@ -15,6 +16,13 @@
   padding: 0;
 }
 
+html,
+body {
+  background-color: var(--bg-base);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
 body {
   font-family: "Urbanist", sans-serif;
   background-color: var(--bg-base);
@@ -22,12 +30,11 @@ body {
     linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
   background-size: 46px 46px;
-  color: var(--ink);
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 16px;
+  padding: 12px;
 }
 
 .contour-box {
@@ -52,23 +59,30 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .station-pill {
   flex: 1;
+  min-width: 0;
   background: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
+  gap: 8px;
+  font-size: clamp(0.74rem, 3.3vw, 0.85rem);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   cursor: pointer;
+}
+
+.station-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .station-dot {
@@ -86,15 +100,16 @@ body {
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 14px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   font-family: "Urbanist", sans-serif;
-  font-size: 0.82rem;
+  font-size: clamp(0.72rem, 3.1vw, 0.82rem);
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .qr-mini-square {
@@ -109,8 +124,9 @@ body {
 .main-view {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
+  min-width: 0;
 }
 
 .character-outer-frame {
@@ -119,7 +135,8 @@ body {
   border-right: var(--contour);
   border-bottom: var(--contour);
   border-radius: 30px;
-  padding: 12px;
+  padding: 10px;
+  min-width: 0;
 }
 
 .character-inner-card {
@@ -129,12 +146,12 @@ body {
   border-bottom: 3.5px solid var(--active-char-color);
   box-shadow: none;
   border-radius: 24px;
-  padding: 14px;
+  padding: 12px;
   display: grid;
-  grid-template-columns: 168px 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(128px, 164px) minmax(0, 1fr);
+  gap: 12px;
   align-items: stretch;
-  min-height: 294px;
+  min-height: 286px;
 }
 
 .character-portrait-box {
@@ -143,29 +160,29 @@ body {
   border-right: 3.5px solid var(--active-char-color);
   border-bottom: 3.5px solid var(--active-char-color);
   box-shadow: none;
-  border-radius: 24px;
-  padding: 10px 10px 12px;
+  border-radius: 22px;
+  padding: 10px 8px 12px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
   cursor: pointer;
-  min-height: 262px;
+  min-height: 254px;
   overflow: hidden;
 }
 
 .character-portrait-box img {
-  width: 142px;
-  height: 204px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 136px;
+  height: 196px;
   object-fit: contain;
   display: block;
   margin: auto auto 8px auto;
 }
 
 .portrait-bar {
-  width: 94%;
-  height: 15px;
+  width: 92%;
+  height: 14px;
   border-radius: 999px;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
@@ -176,32 +193,34 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 2px 2px 4px 0;
+  padding: 2px 2px 2px 0;
+  min-width: 0;
 }
 
 .character-name {
   font-family: "Urbanist", sans-serif;
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 6.2vw, 2rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--active-char-color);
   margin-bottom: 6px;
+  word-break: break-word;
 }
 
 .character-archetype {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: clamp(0.92rem, 3.8vw, 1.05rem);
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 .archetype-swatch {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
   flex-shrink: 0;
@@ -213,7 +232,7 @@ body {
   box-shadow: none;
   border-radius: 0;
   padding: 0;
-  margin-top: 14px;
+  margin-top: 12px;
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
@@ -227,13 +246,12 @@ body {
 }
 
 .character-prompt {
-  font-size: 0.92rem;
+  font-size: clamp(0.82rem, 3.4vw, 0.92rem);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--active-char-color);
 }
 
-/* 6/6 butonu karakter sözünün altında, sağ sütunun alt kısmında */
 .final-slot-container {
   margin-top: auto;
   padding-top: 10px;
@@ -244,7 +262,7 @@ body {
 
 .final-story-trigger-btn {
   width: 100%;
-  padding: 8px 11px;
+  padding: 8px 10px;
   border-radius: 12px;
   background: var(--active-char-color);
   color: #ffffff;
@@ -254,9 +272,9 @@ body {
   border-bottom: 3px solid var(--ink);
   box-shadow: 2px 3px 0 var(--ink);
   font-family: "Urbanist", sans-serif;
-  font-size: 0.76rem;
+  font-size: clamp(0.68rem, 2.8vw, 0.76rem);
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 1.25;
   cursor: pointer;
   text-align: center;
@@ -271,16 +289,18 @@ body {
   background: var(--card-white);
   border-top: 2.5px solid var(--ink);
   border-left: 2.5px solid var(--ink);
-  border-top-left-radius: 36px;
-  border-top-right-radius: 36px;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 34px;
   border-bottom-left-radius: 24px;
   border-bottom-right-radius: 24px;
-  padding: 18px 18px 14px;
+  padding: 16px 14px 12px;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .story-header-row {
@@ -298,19 +318,19 @@ body {
 }
 
 .story-narrative {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  line-height: 1.48;
+  line-height: 1.46;
   color: var(--ink-soft);
 }
 
 .look-outside-line {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 700;
   font-style: italic;
-  line-height: 1.38;
+  line-height: 1.36;
   color: var(--ink);
-  padding: 8px 12px;
+  padding: 8px 11px;
   background: #f4f3f7;
   border-top: 1.5px solid var(--ink);
   border-left: 1.5px solid var(--ink);
@@ -324,14 +344,16 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   padding-top: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
 .dial-gauge {
   position: relative;
-  width: 112px;
-  height: 74px;
+  width: 104px;
+  height: 70px;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -339,9 +361,9 @@ body {
 .dial-arc {
   position: absolute;
   bottom: 0;
-  left: 6px;
-  width: 100px;
-  height: 50px;
+  left: 5px;
+  width: 94px;
+  height: 47px;
   background: #d5d7dc;
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
@@ -351,10 +373,10 @@ body {
 
 .dial-needle {
   position: absolute;
-  bottom: 7px;
-  left: 56px;
+  bottom: 6px;
+  left: 52px;
   width: 4px;
-  height: 36px;
+  height: 34px;
   background: var(--active-char-color);
   border: 1px solid var(--ink);
   border-radius: 999px;
@@ -367,10 +389,10 @@ body {
 .dial-center-dot {
   position: absolute;
   bottom: 2px;
-  left: 56px;
+  left: 52px;
   transform: translateX(-50%);
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
@@ -379,7 +401,7 @@ body {
 
 .dial-num {
   position: absolute;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-soft);
   cursor: pointer;
@@ -389,12 +411,12 @@ body {
   color: var(--active-char-color);
 }
 
-.dial-num.n1 { left: 0px; bottom: 24px; }
-.dial-num.n2 { left: 11px; bottom: 46px; }
-.dial-num.n3 { left: 38px; bottom: 56px; }
-.dial-num.n4 { left: 66px; bottom: 56px; }
-.dial-num.n5 { right: 11px; bottom: 46px; }
-.dial-num.n6 { right: 0px; bottom: 24px; }
+.dial-num.n1 { left: 0px; bottom: 22px; }
+.dial-num.n2 { left: 10px; bottom: 43px; }
+.dial-num.n3 { left: 35px; bottom: 53px; }
+.dial-num.n4 { left: 61px; bottom: 53px; }
+.dial-num.n5 { right: 10px; bottom: 43px; }
+.dial-num.n6 { right: 0px; bottom: 22px; }
 
 .silhouettes-row {
   display: flex;
@@ -402,7 +424,8 @@ body {
   justify-content: flex-end;
   gap: 0px;
   flex: 1;
-  overflow: visible;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .sil-btn {
@@ -412,33 +435,67 @@ body {
   margin: 0 -2px;
   cursor: pointer;
   opacity: 0.65;
+  flex: 0 1 auto;
+  min-width: 0;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-/* Vera: ayakları diğerleriyle aynı hizada ve Halid'e yaklaştırılmış konumda */
 .sil-btn[data-char-index="0"] {
-  margin-left: 14px;
-  margin-right: -4px;
+  margin-left: 6px;
+  margin-right: -3px;
   transform: translateY(0px);
 }
 
 .sil-btn[data-char-index="0"].active,
 .sil-btn[data-char-index="0"]:hover {
   opacity: 1;
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }
 
 .sil-btn:not([data-char-index="0"]).active,
 .sil-btn:not([data-char-index="0"]):hover {
   opacity: 1;
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }
 
 .sil-btn img {
-  height: 92px;
+  height: clamp(64px, 18vw, 88px);
+  max-width: 100%;
   width: auto;
   display: block;
   object-fit: contain;
+}
+
+@media (max-width: 400px) {
+  .dial-gauge {
+    width: 88px;
+    height: 62px;
+  }
+  .dial-arc {
+    left: 4px;
+    width: 80px;
+    height: 40px;
+  }
+  .dial-needle {
+    left: 44px;
+    height: 29px;
+  }
+  .dial-center-dot {
+    left: 44px;
+  }
+  .dial-num {
+    font-size: 0.72rem;
+  }
+  .dial-num.n1 { left: 0px; bottom: 18px; }
+  .dial-num.n2 { left: 8px; bottom: 36px; }
+  .dial-num.n3 { left: 29px; bottom: 45px; }
+  .dial-num.n4 { left: 51px; bottom: 45px; }
+  .dial-num.n5 { right: 8px; bottom: 36px; }
+  .dial-num.n6 { right: 0px; bottom: 18px; }
+
+  .sil-btn img {
+    height: 62px;
+  }
 }
 
 /* QR KAMERA EKRANI */
