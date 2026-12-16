@@ -11,6 +11,17 @@
   --contour-shadow: 4px 5px 0px #222222;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light only;
+    --bg-grid-line: #e2e2e6;
+    --bg-base: #f7f7f9;
+    --ink: #222222;
+    --ink-soft: #4a4d55;
+    --card-white: #ffffff;
+  }
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -20,26 +31,23 @@
 html,
 body {
   width: 100%;
-  height: 100dvh;
   min-height: 100dvh;
-  max-height: 100dvh;
-  background-color: #f7f7f9 !important;
+  background-color: #f7f7f9;
+  background-image:
+    linear-gradient(to right, #e2e2e6 1px, transparent 1px),
+    linear-gradient(to bottom, #e2e2e6 1px, transparent 1px);
+  background-size: 46px 46px;
+  background-attachment: fixed;
   color: var(--ink);
-  overflow: hidden;
-  overscroll-behavior: none;
+  overflow-x: hidden;
 }
 
 body {
   font-family: "Urbanist", sans-serif;
-  background-color: #f7f7f9 !important;
-  background-image:
-    linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
-  background-size: 46px 46px;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 8px 10px;
+  padding: 10px;
 }
 
 .contour-box {
@@ -51,15 +59,12 @@ body {
 .device-frame {
   width: 100%;
   max-width: 440px;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
+  min-height: 760px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   position: relative;
-  overflow: hidden;
 }
 
 /* ÜST BAR */
@@ -68,22 +73,21 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .station-pill {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: 42px;
   background: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 999px;
-  padding: 0 12px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: clamp(0.72rem, 3.2vw, 0.84rem);
+  font-size: clamp(0.74rem, 3.3vw, 0.85rem);
   font-weight: 700;
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -96,8 +100,8 @@ body {
 }
 
 .station-dot {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
@@ -105,15 +109,15 @@ body {
 }
 
 .qr-btn {
-  height: 38px;
+  height: 42px;
   background: var(--active-char-color);
   color: var(--card-white);
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 14px;
-  padding: 0 10px;
+  padding: 0 12px;
   font-family: "Urbanist", sans-serif;
-  font-size: clamp(0.72rem, 3.1vw, 0.82rem);
+  font-size: clamp(0.74rem, 3.2vw, 0.84rem);
   font-weight: 800;
   letter-spacing: 0.04em;
   display: inline-flex;
@@ -127,8 +131,8 @@ body {
 
 .qr-btn-icon {
   width: auto;
-  height: 48px;
-  max-width: 60px;
+  height: 56px;
+  max-width: 68px;
   object-fit: contain;
   background: transparent;
   border: none;
@@ -142,11 +146,9 @@ body {
 .main-view {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   flex: 1;
-  min-height: 0;
   min-width: 0;
-  overflow: hidden;
 }
 
 .character-outer-frame {
@@ -154,10 +156,9 @@ body {
   border: 2.5px solid var(--ink);
   border-right: var(--contour);
   border-bottom: var(--contour);
-  border-radius: 26px;
-  padding: 8px;
+  border-radius: 30px;
+  padding: 10px;
   min-width: 0;
-  flex-shrink: 0;
 }
 
 .character-inner-card {
@@ -166,13 +167,13 @@ body {
   border-right: 3.5px solid var(--active-char-color);
   border-bottom: 3.5px solid var(--active-char-color);
   box-shadow: none;
-  border-radius: 20px;
-  padding: 10px;
+  border-radius: 24px;
+  padding: 12px;
   display: grid;
-  grid-template-columns: minmax(112px, 146px) minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(128px, 164px) minmax(0, 1fr);
+  gap: 12px;
   align-items: stretch;
-  min-height: 0;
+  min-height: 286px;
 }
 
 .character-portrait-box {
@@ -181,29 +182,29 @@ body {
   border-right: 3.5px solid var(--active-char-color);
   border-bottom: 3.5px solid var(--active-char-color);
   box-shadow: none;
-  border-radius: 18px;
-  padding: 8px 6px 9px;
+  border-radius: 22px;
+  padding: 10px 8px 12px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
   cursor: pointer;
-  min-height: 0;
+  min-height: 254px;
   overflow: hidden;
 }
 
 .character-portrait-box img {
   width: 100%;
-  max-width: 122px;
-  height: clamp(118px, 19vh, 168px);
+  max-width: 136px;
+  height: 196px;
   object-fit: contain;
   display: block;
-  margin: auto auto 6px auto;
+  margin: auto auto 8px auto;
 }
 
 .portrait-bar {
   width: 92%;
-  height: 11px;
+  height: 14px;
   border-radius: 999px;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
@@ -214,19 +215,19 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 1px 2px 1px 0;
+  padding: 2px 2px 2px 0;
   min-width: 0;
 }
 
 .character-name {
   font-family: "Urbanist", sans-serif;
-  font-size: clamp(1.32rem, 5.5vw, 1.85rem);
+  font-size: clamp(1.5rem, 6.2vw, 2rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--active-char-color);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   word-break: break-word;
 }
 
@@ -236,15 +237,15 @@ body {
   justify-content: flex-start;
   gap: 2px;
   width: fit-content;
-  font-size: clamp(0.86rem, 3.5vw, 1rem);
+  font-size: clamp(0.92rem, 3.8vw, 1.05rem);
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 .archetype-icon {
   width: auto;
-  height: 32px;
-  max-width: 36px;
+  height: 36px;
+  max-width: 40px;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
@@ -261,7 +262,7 @@ body {
   box-shadow: none;
   border-radius: 0;
   padding: 0;
-  margin-top: 8px;
+  margin-top: 12px;
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
@@ -275,24 +276,24 @@ body {
 }
 
 .character-prompt {
-  font-size: clamp(0.78rem, 3.2vw, 0.88rem);
+  font-size: clamp(0.82rem, 3.4vw, 0.92rem);
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.38;
   color: var(--active-char-color);
 }
 
 .final-slot-container {
   margin-top: auto;
-  padding-top: 6px;
-  min-height: 0;
+  padding-top: 10px;
+  min-height: 36px;
   display: flex;
   align-items: flex-end;
 }
 
 .final-story-trigger-btn {
   width: 100%;
-  padding: 6px 8px;
-  border-radius: 11px;
+  padding: 8px 10px;
+  border-radius: 12px;
   background: var(--active-char-color);
   color: #ffffff;
   border-top: 2px solid var(--ink);
@@ -301,10 +302,10 @@ body {
   border-bottom: 3px solid var(--ink);
   box-shadow: 2px 3px 0 var(--ink);
   font-family: "Urbanist", sans-serif;
-  font-size: clamp(0.65rem, 2.7vw, 0.74rem);
+  font-size: clamp(0.68rem, 2.8vw, 0.76rem);
   font-weight: 800;
   letter-spacing: 0.02em;
-  line-height: 1.2;
+  line-height: 1.25;
   cursor: pointer;
   text-align: center;
 }
@@ -318,17 +319,16 @@ body {
   background: var(--card-white);
   border-top: 2.5px solid var(--ink);
   border-left: 2.5px solid var(--ink);
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  border-bottom-left-radius: 20px;
-  border-bottom-right-radius: 20px;
-  padding: 11px 12px 10px;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 34px;
+  border-bottom-left-radius: 24px;
+  border-bottom-right-radius: 24px;
+  padding: 16px 14px 12px;
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
   overflow: hidden;
 }
@@ -338,46 +338,35 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-shrink: 0;
 }
 
 .story-stop-label {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: var(--active-char-color);
 }
 
-.story-box-viewport {
-  flex: 1;
-  min-height: 58px;
-  max-height: none;
-  height: auto;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
 .story-narrative {
-  font-size: clamp(0.8rem, 3.2vw, 0.88rem);
+  font-size: 0.9rem;
   font-weight: 500;
-  line-height: 1.38;
+  line-height: 1.46;
   color: var(--ink-soft);
 }
 
 .look-outside-line {
-  font-size: clamp(0.76rem, 3vw, 0.82rem);
+  font-size: 0.85rem;
   font-weight: 700;
   font-style: italic;
-  line-height: 1.28;
+  line-height: 1.36;
   color: var(--ink);
-  padding: 6px 10px;
+  padding: 8px 11px;
   background: #f4f3f7;
   border-top: 1.5px solid var(--ink);
   border-left: 1.5px solid var(--ink);
   border-right: var(--contour);
   border-bottom: var(--contour);
   border-radius: 10px;
-  flex-shrink: 0;
 }
 
 /* ALT KADRANT & 6 SİLÜET */
@@ -386,16 +375,15 @@ body {
   align-items: flex-end;
   justify-content: space-between;
   gap: 4px;
-  padding-top: 2px;
+  padding-top: 4px;
   width: 100%;
   min-width: 0;
-  flex-shrink: 0;
 }
 
 .dial-gauge {
   position: relative;
-  width: 92px;
-  height: 60px;
+  width: 104px;
+  height: 70px;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -403,9 +391,9 @@ body {
 .dial-arc {
   position: absolute;
   bottom: 0;
-  left: 4px;
-  width: 84px;
-  height: 42px;
+  left: 5px;
+  width: 94px;
+  height: 47px;
   background: #d5d7dc;
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
@@ -415,10 +403,10 @@ body {
 
 .dial-needle {
   position: absolute;
-  bottom: 5px;
-  left: 46px;
+  bottom: 6px;
+  left: 52px;
   width: 4px;
-  height: 30px;
+  height: 34px;
   background: var(--active-char-color);
   border: 1px solid var(--ink);
   border-radius: 999px;
@@ -431,10 +419,10 @@ body {
 .dial-center-dot {
   position: absolute;
   bottom: 2px;
-  left: 46px;
+  left: 52px;
   transform: translateX(-50%);
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: var(--active-char-color);
   border: 1.5px solid var(--ink);
@@ -443,7 +431,7 @@ body {
 
 .dial-num {
   position: absolute;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-soft);
   cursor: pointer;
@@ -453,12 +441,12 @@ body {
   color: var(--active-char-color);
 }
 
-.dial-num.n1 { left: 0px; bottom: 18px; }
-.dial-num.n2 { left: 8px; bottom: 37px; }
-.dial-num.n3 { left: 30px; bottom: 46px; }
-.dial-num.n4 { left: 53px; bottom: 46px; }
-.dial-num.n5 { right: 8px; bottom: 37px; }
-.dial-num.n6 { right: 0px; bottom: 18px; }
+.dial-num.n1 { left: 0px; bottom: 22px; }
+.dial-num.n2 { left: 10px; bottom: 43px; }
+.dial-num.n3 { left: 35px; bottom: 53px; }
+.dial-num.n4 { left: 61px; bottom: 53px; }
+.dial-num.n5 { right: 10px; bottom: 43px; }
+.dial-num.n6 { right: 0px; bottom: 22px; }
 
 .silhouettes-row {
   display: flex;
@@ -483,7 +471,7 @@ body {
 }
 
 .sil-btn[data-char-index="0"] {
-  margin-left: 4px;
+  margin-left: 6px;
   margin-right: -3px;
   transform: translateY(0px);
 }
@@ -491,21 +479,53 @@ body {
 .sil-btn[data-char-index="0"].active,
 .sil-btn[data-char-index="0"]:hover {
   opacity: 1;
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .sil-btn:not([data-char-index="0"]).active,
 .sil-btn:not([data-char-index="0"]):hover {
   opacity: 1;
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .sil-btn img {
-  height: clamp(50px, 9.5vh, 72px);
+  height: clamp(64px, 18vw, 88px);
   max-width: 100%;
   width: auto;
   display: block;
   object-fit: contain;
+}
+
+@media (max-width: 400px) {
+  .dial-gauge {
+    width: 88px;
+    height: 62px;
+  }
+  .dial-arc {
+    left: 4px;
+    width: 80px;
+    height: 40px;
+  }
+  .dial-needle {
+    left: 44px;
+    height: 29px;
+  }
+  .dial-center-dot {
+    left: 44px;
+  }
+  .dial-num {
+    font-size: 0.72rem;
+  }
+  .dial-num.n1 { left: 0px; bottom: 18px; }
+  .dial-num.n2 { left: 8px; bottom: 36px; }
+  .dial-num.n3 { left: 29px; bottom: 45px; }
+  .dial-num.n4 { left: 51px; bottom: 45px; }
+  .dial-num.n5 { right: 8px; bottom: 36px; }
+  .dial-num.n6 { right: 0px; bottom: 18px; }
+
+  .sil-btn img {
+    height: 62px;
+  }
 }
 
 /* QR KAMERA EKRANI */
@@ -518,8 +538,8 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  padding: 20px;
+  gap: 14px;
+  padding: 24px;
 }
 
 .qr-camera-overlay.hidden {
@@ -530,7 +550,7 @@ body {
   position: relative;
   width: 100%;
   max-width: 380px;
-  height: 360px;
+  height: 400px;
   background: #1c1d21;
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
@@ -574,9 +594,9 @@ body {
   border-top: 2px solid var(--ink);
   border-left: 2px solid var(--ink);
   border-radius: 16px;
-  padding: 13px 18px;
+  padding: 15px 20px;
   font-family: "Urbanist", sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-align: center;
