@@ -1331,7 +1331,10 @@ function initApp() {
     document.getElementById("cityStoryModal")?.classList.add("hidden");
   });
 
-  renderStep(state.currentStepIdx, true, null, false);
+  const urlChar = new URLSearchParams(window.location.search).get("char");
+  const urlCharIdx = urlChar ? parseCharacterFromQr(urlChar) : null;
+  const startIdx = typeof urlCharIdx === "number" ? urlCharIdx : state.currentStepIdx;
+  renderStep(startIdx, true, null, typeof urlCharIdx === "number");
 }
 
 if (document.readyState === "loading") {
