@@ -1,4 +1,4 @@
-// İz Peşinde İzmir — T2 (Tam Kapsamlı DOM + WebAR + QR + Kişisel İzmir Hikâyesi + Klavye Animasyonu & Sesi)
+// İz Peşinde İzmir — T2 (Tam Kapsamlı DOM + WebAR + QR + Kişisel İzmir Hikâyesi + Klavye & Karakter Sesleri)
 // 1. Fahrettin Altay · Vera -> 2. Göztepe · Halid -> 3. Karataş · Kerem -> 4. Konak İskele · Osman -> 5. Alsancak Gar · Zıpır -> 6. Halkapınar · Canberk
 
 const GEMINI_CONFIG = {
@@ -321,6 +321,192 @@ function playKeyboardSound(ch) {
   } catch (e) {}
 }
 
+function playCharacterSilhouetteSound(charIndex) {
+  ensureAudio();
+  if (!audioCtx) return;
+
+  const startSound = () => {
+    const now = audioCtx.currentTime;
+
+    const createNoiseBuffer = (durationSec) => {
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * durationSec));
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      return buf;
+    };
+
+    try {
+      // 0: VERA — Fısıltı
+      if (charIndex === 0) {
+        const dur = 0.55;
+        const src = audioCtx.createBufferSource();
+        src.buffer = createNoiseBuffer(dur);
+
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(1400, now);
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(2600, now);
+        bp.Q.setValueAtTime(2.2, now);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        src.connect(hp);
+        hp.connect(bp);
+        bp.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(now);
+        src.stop(now + dur);
+      }
+
+      // 1: HALİD — Deniz Sesi
+      else if (charIndex === 1) {
+        const dur = 1.1;
+        const src = audioCtx.createBufferSource();
+        src.buffer = createNoiseBuffer(dur);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(320, now);
+        lp.frequency.linearRampToValueAtTime(760, now + 0.45);
+        lp.frequency.exponentialRampToValueAtTime(240, now + dur);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.42);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(lp);
+        lp.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(now);
+        src.stop(now + dur);
+      }
+
+      // 2: KEREM — Su Damlası
+      else if (charIndex === 2) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      // 3: OSMAN — Ney Üfleme Sesi
+      else if (charIndex === 3) {
+        const dur = 0.78;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.linearRampToValueAtTime(554.37, now + dur);
+
+        const vibrato = audioCtx.createOscillator();
+        const vibGain = audioCtx.createGain();
+        vibrato.frequency.setValueAtTime(5.2, now);
+        vibGain.gain.setValueAtTime(7, now);
+        vibrato.connect(vibGain);
+        vibGain.connect(osc.frequency);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        const breathSrc = audioCtx.createBufferSource();
+        breathSrc.buffer = createNoiseBuffer(dur);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1600, now);
+        bp.Q.setValueAtTime(1.4, now);
+        const breathGain = audioCtx.createGain();
+        breathGain.gain.setValueAtTime(0.001, now);
+        breathGain.gain.linearRampToValueAtTime(0.045, now + 0.09);
+        breathGain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        breathSrc.connect(bp);
+        bp.connect(breathGain);
+        breathGain.connect(audioCtx.destination);
+
+        osc.start(now);
+        vibrato.start(now);
+        breathSrc.start(now);
+        osc.stop(now + dur);
+        vibrato.stop(now + dur);
+        breathSrc.stop(now + dur);
+      }
+
+      // 4: ZIPIR — Tiz Çan Sesi
+      else if (charIndex === 4) {
+        const freqs = [1760, 2637, 3520];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, now);
+
+          const amp = 0.08 / (idx + 1);
+          const decay = 0.42 / (idx * 0.5 + 1);
+          gain.gain.setValueAtTime(amp, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + decay);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + decay + 0.02);
+        });
+      }
+
+      // 5: CANBERK — Tempolu Vuruş
+      else if (charIndex === 5) {
+        const beats = [0, 0.13, 0.26, 0.39];
+        beats.forEach((offset, i) => {
+          const t = now + offset;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          const startFreq = i % 2 === 0 ? 190 : 155;
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(55, t + 0.085);
+
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.095);
+        });
+      }
+    } catch (e) {}
+  };
+
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().then(startSound).catch(() => {});
+  } else {
+    startSound();
+  }
+}
+
 function showUnlockToast(charName, accentColor) {
   let toast = document.getElementById("charUnlockToast");
   if (!toast) {
@@ -386,9 +572,8 @@ function injectDynamicStylesAndModals() {
       }
       .story-box-viewport {
         position: relative;
-        height: 116px;
-        min-height: 116px;
-        max-height: 116px;
+        flex: 1;
+        min-height: 62px;
         overflow-y: auto;
         padding-right: 4px;
       }
@@ -1115,7 +1300,7 @@ function initApp() {
 
   document.querySelectorAll("#silhouettesRow .sil-btn").forEach((btn, idx) => {
     btn.addEventListener("click", () => {
-      ensureAudio();
+      playCharacterSilhouetteSound(idx);
       renderStep(idx, true, null, true);
     });
   });
