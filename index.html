@@ -1,26 +1,137 @@
 <!DOCTYPE html>
 <html lang="tr">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <title>Magic Carpet Ride - İzmir WebAR</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
-      rel="stylesheet"
-    />
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/addons/p5.sound.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <link rel="stylesheet" type="text/css" href="style.css" />
-  </head>
-  <body>
-    <main></main>
-    <script src="sketch.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İz Peşinde İzmir — T2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="device-frame">
+    <!-- ÜST BAR: DURAK BİLGİSİ + QR TARA -->
+    <header class="top-bar">
+      <div class="station-pill contour-box" id="stationPill">
+        <span class="station-dot" id="stationDot"></span>
+        <span id="stationText">FAHRETTİN ALTAY - T2</span>
+      </div>
+      <button class="qr-btn contour-box" id="btnOpenQr" type="button">
+        <span>QR TARA</span>
+        <span class="qr-mini-square"></span>
+      </button>
+    </header>
+
+    <!-- ANA GÖRÜNÜM: KARAKTER KARTI + DURAK HİKAYESİ -->
+    <main class="main-view" id="mainView">
+      <!-- ÜST KART: KARAKTER VİTRİNİ -->
+      <section class="character-outer-frame contour-box">
+        <div class="character-inner-card contour-box">
+          <div class="character-portrait-box contour-box" id="portraitBox" title="Mesajı değiştirmek için tıkla">
+            <img id="characterActiveImg" src="zipir_siluet.png" alt="Zıpır Silüet" />
+            <div class="portrait-bar" id="portraitBar"></div>
+          </div>
+
+          <div class="character-info-col">
+            <h1 class="character-name" id="characterName">ZIPIR</h1>
+            <div class="character-archetype">
+              <span class="archetype-swatch" id="archetypeSwatch"></span>
+              <span id="characterArchetypeText">Anlık Kıvraklık</span>
+            </div>
+
+            <div
+              class="message-trigger-box contour-box"
+              id="messageCard"
+              role="button"
+              tabindex="0"
+              title="Sonraki günlük mesaja geçmek için tıkla"
+            >
+              <div class="message-day-tag" id="messageDayTag">GÜN 1 / 10</div>
+              <p class="character-prompt" id="characterMessageText">
+                Bugün bildiğin yoldan gitme, bir sokak önceden sap.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALT KART: 6 DURAKLI İZMİR HİKAYESİ, DIŞARI BAKIŞ VE SİLÜETLER -->
+      <section class="story-bottom-card contour-box">
+        <div class="story-header-row">
+          <span class="story-stop-label" id="storyStopLabel">1. DURAK • VERA</span>
+          <div class="story-nav-actions">
+            <button class="mini-nav-btn contour-box" id="btnPrevStop" type="button">Önceki</button>
+            <button class="mini-nav-btn contour-box" id="btnNextStop" type="button">Sonraki</button>
+          </div>
+        </div>
+
+        <p class="story-narrative" id="storyNarrative">
+          Rayların ilk sarsıntısı başladığında içindeki acele biraz yavaşlar; tramvay kıpırdadıkça camın ardındaki ışık da vagonun içine sızmaya başlar.
+        </p>
+
+        <p class="look-outside-line" id="lookOutsideLine">
+          Camdan dışarıdaki ilk ışığın vurduğu yüzeye ya da uzayan gölgelere bak.
+        </p>
+
+        <div class="bottom-meters-row">
+          <!-- SOL: 1-6 DURAK KADRANTI -->
+          <div class="dial-gauge" aria-label="Durak Göstergesi">
+            <div class="dial-arc contour-box"></div>
+            <div class="dial-needle" id="dialNeedle"></div>
+            <div class="dial-center-dot"></div>
+            <span class="dial-num n1" data-stop="1">1</span>
+            <span class="dial-num n2" data-stop="2">2</span>
+            <span class="dial-num n3" data-stop="3">3</span>
+            <span class="dial-num n4" data-stop="4">4</span>
+            <span class="dial-num n5" data-stop="5">5</span>
+            <span class="dial-num n6" data-stop="6">6</span>
+          </div>
+
+          <!-- SAĞ: 6 KARAKTER SİLÜETİ -->
+          <div class="silhouettes-row" id="silhouettesRow">
+            <button class="sil-btn" data-char-index="0" type="button" title="Vera">
+              <img src="vera_siluet.png" alt="Vera silüet" />
+            </button>
+            <button class="sil-btn" data-char-index="1" type="button" title="Halid">
+              <img src="halid_siluet.png" alt="Halid silüet" />
+            </button>
+            <button class="sil-btn" data-char-index="2" type="button" title="Kerem">
+              <img src="kerem_siluet.png" alt="Kerem silüet" />
+            </button>
+            <button class="sil-btn" data-char-index="3" type="button" title="Osman">
+              <img src="osman_siluet.png" alt="Osman silüet" />
+            </button>
+            <button class="sil-btn active" data-char-index="4" type="button" title="Zıpır">
+              <img src="zipir_siluet.png" alt="Zıpır silüet" />
+            </button>
+            <button class="sil-btn" data-char-index="5" type="button" title="Canberk">
+              <img src="canberk_siluet.png" alt="Canberk silüet" />
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- QR KAMERA EKRANI: ALTTA YALNIZCA TEK BİR "DEMO MOD" BUTONU -->
+    <section class="qr-camera-overlay hidden" id="qrCameraOverlay">
+      <div class="camera-box contour-box">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="camera-fallback" id="cameraFallback">
+          Kamera akışı başlatılıyor veya cihaz kamerası bekleniyor...
+        </div>
+        <div class="scan-reticle"></div>
+      </div>
+
+      <button class="demo-mode-btn contour-box" id="btnDemoMode" type="button">
+        DEMO MOD
+      </button>
+    </section>
+  </div>
+
+  <script src="sketch.js"></script>
+</body>
 </html>
